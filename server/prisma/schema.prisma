@@ -36,6 +36,11 @@ model Account {
   icon      String?
   color     String?
   isActive  Boolean  @default(true)
+  // Оформление карточки счёта: card | cash | savings | other
+  type           String  @default("other")
+  bankName       String?
+  cardLast4      String? // последние 4 цифры карты, необязательно
+  progressGoalId String? // для type = savings: цель, прогресс которой показан на карточке (без внешнего ключа — цель может быть удалена)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

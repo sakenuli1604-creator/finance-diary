@@ -41,7 +41,7 @@ export const InstallPWA: React.FC = () => {
   if (!showPrompt) return null;
 
   return (
-    <div className="fixed bottom-20 left-4 right-4 z-50 md:left-auto md:right-4 md:w-96">
+    <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] left-4 right-4 z-50 md:left-auto md:right-4 md:w-96">
       <Card className="p-4 shadow-lg">
         <div className="flex gap-3">
           <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center shrink-0">

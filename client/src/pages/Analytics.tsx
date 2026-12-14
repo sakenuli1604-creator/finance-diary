@@ -10,6 +10,7 @@ import {
   Hash,
 } from 'lucide-react';
 import { analyticsAPI, ProjectAnalytics } from '../api/analytics';
+import { useTransactionFiltersStore } from '../store/transactionFiltersStore';
 import { useAuthStore } from '../store/authStore';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -149,6 +150,25 @@ export const Analytics: React.FC = () => {
     setOffset(0);
   };
 
+  const toDateStr = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  // Клик по категории: открываем «Операции» уже с фильтром этой категории и выбранным периодом
+  const openCategoryOperations = (category: { categoryId: string; type: 'income' | 'expense' }) => {
+    const bounds = getPeriodBounds(period, offset);
+    useTransactionFiltersStore.getState().set({
+      type: category.type,
+      categoryId: category.categoryId,
+      search: '',
+      amountMin: '',
+      amountMax: '',
+      datePreset: 'custom',
+      dateFrom: toDateStr(bounds.from),
+      dateTo: toDateStr(bounds.to),
+    });
+    navigate('/transactions');
+  };
+
   const loadData = async () => {
     const id = ++loadId.current;
     setIsLoading(true);
@@ -213,7 +233,7 @@ export const Analytics: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-app pb-20">
+    <div className="min-h-screen bg-app pb-32">
       {/* Header */}
       <div className="bg-surface border-b sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4">
@@ -461,6 +481,8 @@ export const Analytics: React.FC = () => {
                           cx="50%"
                           cy="50%"
                           outerRadius={80}
+                          onClick={(entry: any) => openCategoryOperations(entry)}
+                          style={{ cursor: 'pointer' }}
                           label={(entry) => `${entry.categoryName} ${entry.percentage.toFixed(0)}%`}
                         >
                           {viewCategories.map((entry, index) => (
@@ -475,9 +497,12 @@ export const Analytics: React.FC = () => {
                   {/* Category List */}
                   <div className="space-y-2">
                     {viewCategories.map((category, index) => (
-                      <div
+                      <button
+                        type="button"
                         key={category.categoryId}
-                        className="flex items-center justify-between p-3 bg-muted rounded-lg"
+                        onClick={() => openCategoryOperations(category)}
+                        className="w-full text-left flex items-center justify-between p-3 bg-muted rounded-lg hover:ring-1 hover:ring-blue-500/40 active:scale-[0.99] transition"
+                        title="Показать операции этой категории"
                       >
                         <div className="flex items-center gap-3">
                           <div
@@ -497,7 +522,7 @@ export const Analytics: React.FC = () => {
                           </p>
                           <p className="text-xs text-secondary">{category.percentage.toFixed(1)}%</p>
                         </div>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </>

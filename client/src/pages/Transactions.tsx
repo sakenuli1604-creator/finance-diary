@@ -258,7 +258,7 @@ export const Transactions: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app pb-20">
+    <div className="min-h-screen bg-app pb-32">
       {/* Header */}
       <div className="bg-surface border-b">
         <div className="max-w-2xl mx-auto px-4 py-4">
@@ -626,7 +626,7 @@ export const Transactions: React.FC = () => {
 
       {/* Подгрузка следующих операций */}
       {!selectMode && filteredTransactions.length > 0 && (
-        <div className="max-w-2xl mx-auto px-4 pb-24 text-center space-y-2">
+        <div className="max-w-2xl mx-auto px-4 pb-40 text-center space-y-2">
           <p className="text-xs text-secondary">
             Показано {filteredTransactions.length} из {totalCount}
           </p>
@@ -644,7 +644,7 @@ export const Transactions: React.FC = () => {
 
       {/* Панель массовых действий */}
       {selectMode && (
-        <div className="fixed bottom-16 left-0 right-0 z-30 px-4 pb-3">
+        <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] left-0 right-0 z-30 px-4">
           <div className="max-w-2xl mx-auto bg-surface border border-line rounded-xl shadow-lg p-3 space-y-2">
             <div className="flex items-center justify-between text-sm">
               <span className="text-primary font-medium">Выбрано: {selectedIds.size}</span>
@@ -698,7 +698,7 @@ export const Transactions: React.FC = () => {
       {!selectMode && (
       <button
         onClick={() => navigate('/transactions/add')}
-        className="fixed bottom-6 right-6 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 flex items-center justify-center"
+        className="fixed bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] right-6 z-40 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 flex items-center justify-center"
       >
         <Plus size={28} />
       </button>

@@ -5,6 +5,7 @@ import { useAccountsStore } from '../store/accountsStore';
 import { useAuthStore } from '../store/authStore';
 import { useExchangeRatesStore } from '../store/exchangeRatesStore';
 import { useTransfersStore } from '../store/transfersStore';
+import { useGoalsStore } from '../store/goalsStore';
 import { AccountCard } from '../components/accounts/AccountCard';
 import { AccountForm } from '../components/accounts/AccountForm';
 import { TransferForm } from '../components/transfers/TransferForm';
@@ -25,6 +26,7 @@ export const Accounts: React.FC = () => {
   const { user } = useAuthStore();
   const { rates, fetchRates } = useExchangeRatesStore();
   const { createTransfer } = useTransfersStore();
+  const { goals, fetchGoals } = useGoalsStore();
   const primaryCurrency = user?.primaryCurrency || '₸';
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -38,6 +40,11 @@ export const Accounts: React.FC = () => {
   useEffect(() => {
     fetchRates();
   }, [fetchRates]);
+
+  // цели нужны карточкам типа «Накопления» (прогресс выбранной цели)
+  useEffect(() => {
+    fetchGoals();
+  }, [fetchGoals]);
 
   const handleCreateAccount = async (data: any) => {
     try {
@@ -69,7 +76,7 @@ export const Accounts: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app pb-20">
+    <div className="min-h-screen bg-app pb-32">
       {/* Header */}
       <div className="bg-surface border-b">
         <div className="max-w-2xl mx-auto px-4 py-4">
@@ -85,7 +92,7 @@ export const Accounts: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
+      <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         {/* Total Balance */}
         <Card className="p-6">
           <p className="text-sm text-secondary mb-1">Общий баланс</p>
@@ -130,11 +137,12 @@ export const Accounts: React.FC = () => {
             </Button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {accounts.map((account) => (
               <AccountCard
                 key={account.id}
                 account={account}
+                goal={goals.find((g) => g.id === account.progressGoalId) || null}
                 onClick={() => navigate(`/accounts/${account.id}`)}
               />
             ))}

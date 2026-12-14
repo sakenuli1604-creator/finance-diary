@@ -342,7 +342,7 @@ export const Dashboard: React.FC = () => {
       {/* Floating Action Button */}
       <button
         onClick={() => navigate('/transactions/add')}
-        className="fixed bottom-20 right-6 w-16 h-16 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center z-10"
+        className="fixed bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] right-6 w-16 h-16 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center z-10"
       >
         <Plus size={32} />
       </button>

@@ -7,6 +7,10 @@ export interface CreateAccountData {
   currency?: string;
   icon?: string;
   color?: string;
+  type?: 'card' | 'cash' | 'savings' | 'other';
+  bankName?: string | null;
+  cardLast4?: string | null;
+  progressGoalId?: string | null;
 }
 
 export interface UpdateAccountData {
@@ -16,6 +20,10 @@ export interface UpdateAccountData {
   icon?: string;
   color?: string;
   isActive?: boolean;
+  type?: 'card' | 'cash' | 'savings' | 'other';
+  bankName?: string | null;
+  cardLast4?: string | null;
+  progressGoalId?: string | null;
 }
 
 export const accountsAPI = {

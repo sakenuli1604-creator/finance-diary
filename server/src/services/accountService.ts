@@ -3,12 +3,18 @@ import { getExchangeRates } from './exchangeRateService';
 import { convertAmount } from '../utils/currency';
 
 
+const ACCOUNT_TYPES = ['card', 'cash', 'savings', 'other'];
+
 export interface CreateAccountDTO {
   name: string;
   balance?: number;
   currency?: string;
   icon?: string;
   color?: string;
+  type?: string;
+  bankName?: string | null;
+  cardLast4?: string | null;
+  progressGoalId?: string | null;
 }
 
 export interface UpdateAccountDTO {
@@ -18,7 +24,22 @@ export interface UpdateAccountDTO {
   icon?: string;
   color?: string;
   isActive?: boolean;
+  type?: string;
+  bankName?: string | null;
+  cardLast4?: string | null;
+  progressGoalId?: string | null;
 }
+
+// Оставляем только цифры, не больше 4; пустое значение — null
+const normalizeLast4 = (value?: string | null): string | null => {
+  const digits = (value ?? '').replace(/\D/g, '').slice(-4);
+  return digits || null;
+};
+
+const normalizeBankName = (value?: string | null): string | null => {
+  const trimmed = (value ?? '').trim().slice(0, 40);
+  return trimmed || null;
+};
 
 class AccountService {
   async getAll(userId: string) {
@@ -40,10 +61,19 @@ class AccountService {
     return account;
   }
 
+  // Цель для прогресса должна принадлежать этому же пользователю; иначе игнорируем (null)
+  private async validGoalId(userId: string, goalId?: string | null): Promise<string | null> {
+    if (!goalId) return null;
+    const goal = await prisma.goal.findFirst({ where: { id: goalId, userId }, select: { id: true } });
+    return goal ? goal.id : null;
+  }
+
   async create(userId: string, data: CreateAccountDTO) {
     if (!data.name || !data.name.trim()) {
       throw new Error('Account name is required');
     }
+
+    const type = data.type && ACCOUNT_TYPES.includes(data.type) ? data.type : 'other';
 
     return prisma.account.create({
       data: {
@@ -53,6 +83,11 @@ class AccountService {
         currency: data.currency ?? '₸',
         icon: data.icon,
         color: data.color,
+        type,
+        bankName: type === 'card' ? normalizeBankName(data.bankName) : null,
+        cardLast4: type === 'card' ? normalizeLast4(data.cardLast4) : null,
+        progressGoalId:
+          type === 'savings' ? await this.validGoalId(userId, data.progressGoalId) : null,
       },
     });
   }
@@ -73,9 +108,29 @@ class AccountService {
       }
     }
 
+    // Итоговый тип: если не передан — остаётся прежний. Поля чужих типов обнуляем, чтобы не копился мусор
+    const nextType =
+      data.type !== undefined && ACCOUNT_TYPES.includes(data.type) ? data.type : existing.type;
+
     return prisma.account.update({
       where: { id },
       data: {
+        ...(data.type !== undefined && ACCOUNT_TYPES.includes(data.type) && { type: nextType }),
+        ...((data.bankName !== undefined || data.type !== undefined) && {
+          bankName: nextType === 'card' ? normalizeBankName(data.bankName !== undefined ? data.bankName : existing.bankName) : null,
+        }),
+        ...((data.cardLast4 !== undefined || data.type !== undefined) && {
+          cardLast4: nextType === 'card' ? normalizeLast4(data.cardLast4 !== undefined ? data.cardLast4 : existing.cardLast4) : null,
+        }),
+        ...((data.progressGoalId !== undefined || data.type !== undefined) && {
+          progressGoalId:
+            nextType === 'savings'
+              ? await this.validGoalId(
+                  userId,
+                  data.progressGoalId !== undefined ? data.progressGoalId : existing.progressGoalId
+                )
+              : null,
+        }),
         ...(data.name !== undefined && { name: data.name }),
         ...(data.balance !== undefined && { balance: data.balance }),
         ...(data.currency !== undefined && { currency: data.currency }),

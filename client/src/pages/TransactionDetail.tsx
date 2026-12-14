@@ -76,7 +76,7 @@ export const TransactionDetail: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-app pb-20">
+    <div className="min-h-screen bg-app pb-32">
       {/* Header */}
       <div className="bg-surface border-b">
         <div className="max-w-2xl mx-auto px-4 py-4">

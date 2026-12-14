@@ -16,6 +16,10 @@ export interface Account {
   icon?: string;
   color?: string;
   isActive: boolean;
+  type?: 'card' | 'cash' | 'savings' | 'other';
+  bankName?: string | null;
+  cardLast4?: string | null;
+  progressGoalId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
