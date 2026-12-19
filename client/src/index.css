@@ -175,3 +175,15 @@ html {
   background-size: 1000px 100%;
   animation: shimmer 2s infinite;
 }
+
+
+/* Стрелки ▲▼ у числовых полей выбиваются в тёмной теме — скрываем */
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

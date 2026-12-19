@@ -69,34 +69,38 @@ export const Budgets: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app pb-24">
+    <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       <div className="bg-surface border-b border-line">
         <div className="max-w-2xl mx-auto px-4 py-4">
           <div className="flex items-center gap-3">
             <button onClick={() => navigate('/')} className="text-secondary hover:text-primary">
               <ArrowLeft size={24} />
             </button>
-            <h1 className="text-2xl font-bold text-primary">Бюджеты</h1>
+            <h1 className="text-2xl font-bold text-primary flex-1">Бюджеты</h1>
+            {budgets.length > 0 && (
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700"
+                title="Создать бюджет"
+              >
+                <Plus size={20} />
+              </button>
+            )}
           </div>
         </div>
       </div>
 
       <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
-        <Button
-          onClick={() => setIsModalOpen(true)}
-          fullWidth
-          className="flex items-center justify-center gap-2"
-        >
-          <Plus size={20} />
-          Создать бюджет
-        </Button>
-
         {isLoading ? (
           <div className="text-center py-8 text-secondary">Загрузка...</div>
         ) : budgets.length === 0 ? (
           <Card className="p-8 text-center">
             <TrendingUp className="mx-auto mb-4 text-secondary" size={44} />
-            <p className="text-secondary mb-4">У вас пока нет бюджетов</p>
+            <p className="text-primary font-medium mb-1">У вас пока нет бюджетов</p>
+            <p className="text-secondary text-sm mb-4 max-w-xs mx-auto">
+              Задайте лимит на категорию или на всё сразу — покажем, сколько осталось, и предупредим,
+              если вы близки к перерасходу.
+            </p>
             <Button onClick={() => setIsModalOpen(true)}>Создать первый бюджет</Button>
           </Card>
         ) : (

@@ -25,3 +25,26 @@ export const countOperations = (n: number): string =>
 
 export const countDays = (n: number): string =>
   `${n} ${pluralize(n, ['день', 'дня', 'дней'])}`;
+
+// Процент с запятой, как и суммы (46,2%, а не 46.2%)
+export const formatPercent = (value: number, digits = 1): string =>
+  `${value.toFixed(digits).replace('.', ',')}%`;
+
+// В части старых операций название начинается с суммы банковской строки ("- 780,00 ₸ Перевод Анар Б.").
+// Для отображения убираем этот префикс; если после него ничего нет — оставляем как есть.
+const AMOUNT_PREFIX = /^\s*[+\-−–]\s*\d[\d\s\u00A0]*(?:[.,]\d+)?\s*(?:₸|₽|₴|\$|€)\s*/;
+export const cleanTitle = (title?: string | null): string => {
+  if (!title) return '';
+  const cleaned = title.replace(AMOUNT_PREFIX, '').trim();
+  return cleaned || title;
+};
+
+// Дата операции. Время показываем только если оно задано (у импортированных записей там 00:00)
+export const formatOperationDate = (iso: string, withDate = true): string => {
+  const d = new Date(iso);
+  const hasTime = d.getHours() !== 0 || d.getMinutes() !== 0;
+  const time = hasTime ? d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+  if (!withDate) return time;
+  const day = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+  return time ? `${day}, ${time}` : day;
+};

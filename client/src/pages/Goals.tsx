@@ -57,7 +57,7 @@ export const Goals: React.FC = () => {
   const formatAmount = formatMoney;
 
   return (
-    <div className="min-h-screen bg-app pb-32">
+    <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       {/* Header */}
       <div className="bg-surface border-b">
         <div className="max-w-2xl mx-auto px-4 py-4">
@@ -68,7 +68,14 @@ export const Goals: React.FC = () => {
             >
               <ArrowLeft size={24} />
             </button>
-            <h1 className="text-2xl font-bold text-primary">Цели</h1>
+            <h1 className="text-2xl font-bold text-primary flex-1">Цели</h1>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700"
+              title="Добавить цель"
+            >
+              <Plus size={20} />
+            </button>
           </div>
         </div>
       </div>
@@ -110,14 +117,6 @@ export const Goals: React.FC = () => {
         </Card>
 
         {/* Add Goal Button */}
-        <Button
-          onClick={() => setIsModalOpen(true)}
-          fullWidth
-          className="flex items-center justify-center gap-2"
-        >
-          <Plus size={20} />
-          Добавить цель
-        </Button>
 
         {/* Active Goals */}
         {isLoading ? (

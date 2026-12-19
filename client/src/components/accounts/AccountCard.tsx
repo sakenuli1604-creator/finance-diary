@@ -91,16 +91,16 @@ export const AccountCard: React.FC<AccountCardProps> = ({ account, goal, onClick
       {type === 'cash' && (
         <>
           <div className="relative z-10 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center shrink-0">
                 <Wallet size={18} />
               </span>
-              <p className="text-sm font-semibold uppercase tracking-wider">Наличные</p>
+              <p className="text-sm font-semibold uppercase tracking-wider truncate">{account.name}</p>
             </div>
             <span className="text-2xl">{account.icon || '💵'}</span>
           </div>
           <p className="relative z-10 text-3xl font-bold leading-none">{balance}</p>
-          <p className={`relative z-10 text-sm truncate ${subtle}`}>{account.name}</p>
+          <span />
         </>
       )}
 
@@ -112,8 +112,8 @@ export const AccountCard: React.FC<AccountCardProps> = ({ account, goal, onClick
               <span className="text-2xl">{account.icon || '🐖'}</span>
               <p className="text-sm font-semibold uppercase tracking-wider truncate">{account.name}</p>
             </div>
-            <p className="text-lg font-bold shrink-0">{balance}</p>
           </div>
+          <p className="relative z-10 text-3xl font-bold leading-none">{balance}</p>
 
           <div className="relative z-10">
             {goal ? (

@@ -18,6 +18,9 @@ export const Settings: React.FC = () => {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
 
+  // Кнопка «Сохранить» активна, только если что-то изменилось
+  const dirty = name !== (user?.name || '') || primaryCurrency !== (user?.primaryCurrency || '');
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -62,7 +65,7 @@ export const Settings: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-app pb-32">
+    <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       <div className="bg-surface border-b">
         <div className="max-w-2xl mx-auto px-4 py-4">
           <div className="flex items-center gap-3">
@@ -131,16 +134,23 @@ export const Settings: React.FC = () => {
             </select>
             <p className="text-xs text-secondary mt-1">
               Суммы по счетам в других валютах будут автоматически конвертироваться в основную
-              валюту по текущему курсу — на главной, в транзакциях и в аналитике.
+              валюту по текущему курсу — на главной, в операциях и в аналитике.
             </p>
           </div>
 
           {error && <p className="text-expense text-sm">{error}</p>}
           {saved && <p className="text-income text-sm">Сохранено ✓</p>}
 
-          <Button type="submit" fullWidth isLoading={isLoading}>
-            Сохранить
-          </Button>
+          <div className="flex justify-end">
+            <Button
+              type="submit"
+              isLoading={isLoading}
+              disabled={!dirty || isLoading}
+              className="disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Сохранить
+            </Button>
+          </div>
         </form>
 
         {/* Экспорт данных */}
@@ -148,54 +158,31 @@ export const Settings: React.FC = () => {
           <label className="block text-sm font-medium text-secondary mb-1">
             Экспорт данных (CSV)
           </label>
-          <Button
-            variant="secondary"
-            fullWidth
-            isLoading={exportingKey === 'transactions'}
-            onClick={() =>
-              handleExport(
-                'transactions',
-                exportAPI.exportTransactions,
-                `transactions_${new Date().toISOString().split('T')[0]}.csv`
-              )
-            }
-            className="flex items-center justify-center gap-2"
-          >
-            <Download size={16} />
-            Операции
-          </Button>
-          <Button
-            variant="secondary"
-            fullWidth
-            isLoading={exportingKey === 'accounts'}
-            onClick={() =>
-              handleExport(
-                'accounts',
-                exportAPI.exportAccounts,
-                `accounts_${new Date().toISOString().split('T')[0]}.csv`
-              )
-            }
-            className="flex items-center justify-center gap-2"
-          >
-            <Download size={16} />
-            Счета
-          </Button>
-          <Button
-            variant="secondary"
-            fullWidth
-            isLoading={exportingKey === 'goals'}
-            onClick={() =>
-              handleExport(
-                'goals',
-                exportAPI.exportGoals,
-                `goals_${new Date().toISOString().split('T')[0]}.csv`
-              )
-            }
-            className="flex items-center justify-center gap-2"
-          >
-            <Download size={16} />
-            Цели
-          </Button>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { key: 'transactions' as const, label: 'Операции', fetcher: exportAPI.exportTransactions, file: 'transactions' },
+              { key: 'accounts' as const, label: 'Счета', fetcher: exportAPI.exportAccounts, file: 'accounts' },
+              { key: 'goals' as const, label: 'Цели', fetcher: exportAPI.exportGoals, file: 'goals' },
+            ].map((item) => (
+              <Button
+                key={item.key}
+                variant="secondary"
+                fullWidth
+                isLoading={exportingKey === item.key}
+                onClick={() =>
+                  handleExport(
+                    item.key,
+                    item.fetcher,
+                    `${item.file}_${new Date().toISOString().split('T')[0]}.csv`
+                  )
+                }
+                className="flex items-center justify-center gap-1.5 !px-2 text-sm"
+              >
+                <Download size={15} />
+                {item.label}
+              </Button>
+            ))}
+          </div>
         </div>
 
         <button

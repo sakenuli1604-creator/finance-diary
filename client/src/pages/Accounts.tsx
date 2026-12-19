@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, ArrowLeft, ArrowLeftRight } from 'lucide-react';
+import { Plus, ArrowLeft, ArrowLeftRight, ChevronDown } from 'lucide-react';
 import { useAccountsStore } from '../store/accountsStore';
 import { useAuthStore } from '../store/authStore';
 import { useExchangeRatesStore } from '../store/exchangeRatesStore';
@@ -30,6 +30,7 @@ export const Accounts: React.FC = () => {
   const primaryCurrency = user?.primaryCurrency || '₸';
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
 
@@ -76,7 +77,7 @@ export const Accounts: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app pb-32">
+    <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       {/* Header */}
       <div className="bg-surface border-b">
         <div className="max-w-2xl mx-auto px-4 py-4">
@@ -93,38 +94,35 @@ export const Accounts: React.FC = () => {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
-        {/* Total Balance */}
-        <Card className="p-6">
-          <p className="text-sm text-secondary mb-1">Общий баланс</p>
-          <p className="text-3xl font-bold text-primary">
-            <Amount>
-              {formatBalance(totalBalance)} {primaryCurrency}
-            </Amount>
-          </p>
+        {/* Total Balance + действия рядом (раньше справа была пустота, а кнопки занимали отдельную строку) */}
+        <Card className="p-5">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div>
+              <p className="text-sm text-secondary mb-1">Общий баланс</p>
+              <p className="text-3xl font-bold text-primary tabular-nums">
+                <Amount>
+                  {formatBalance(totalBalance)} {primaryCurrency}
+                </Amount>
+              </p>
+            </div>
+            <div className="flex gap-2">
+              {accounts.filter((a) => a.isActive).length >= 2 && (
+                <Button
+                  onClick={() => setIsTransferModalOpen(true)}
+                  variant="secondary"
+                  className="flex items-center gap-1.5 text-sm"
+                >
+                  <ArrowLeftRight size={16} />
+                  Перевод
+                </Button>
+              )}
+              <Button onClick={() => setIsModalOpen(true)} className="flex items-center gap-1.5 text-sm">
+                <Plus size={16} />
+                Счёт
+              </Button>
+            </div>
+          </div>
         </Card>
-
-        {/* Add Account / Transfer Buttons */}
-        <div className="flex gap-3">
-          <Button
-            onClick={() => setIsModalOpen(true)}
-            fullWidth
-            className="flex items-center justify-center gap-2"
-          >
-            <Plus size={20} />
-            Добавить счет
-          </Button>
-          {accounts.length >= 2 && (
-            <Button
-              onClick={() => setIsTransferModalOpen(true)}
-              variant="secondary"
-              fullWidth
-              className="flex items-center justify-center gap-2"
-            >
-              <ArrowLeftRight size={20} />
-              Перевод
-            </Button>
-          )}
-        </div>
 
         {/* Accounts List */}
         {isLoading ? (
@@ -137,16 +135,49 @@ export const Accounts: React.FC = () => {
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {accounts.map((account) => (
-              <AccountCard
-                key={account.id}
-                account={account}
-                goal={goals.find((g) => g.id === account.progressGoalId) || null}
-                onClick={() => navigate(`/accounts/${account.id}`)}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {accounts
+                .filter((a) => a.isActive)
+                .map((account) => (
+                  <AccountCard
+                    key={account.id}
+                    account={account}
+                    goal={goals.find((g) => g.id === account.progressGoalId) || null}
+                    onClick={() => navigate(`/accounts/${account.id}`)}
+                  />
+                ))}
+            </div>
+
+            {accounts.some((a) => !a.isActive) && (
+              <div>
+                <button
+                  onClick={() => setShowArchived((v) => !v)}
+                  className="flex items-center gap-1.5 text-sm text-secondary hover:text-primary"
+                >
+                  Архив ({accounts.filter((a) => !a.isActive).length})
+                  <ChevronDown
+                    size={16}
+                    className={`transition-transform ${showArchived ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                {showArchived && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
+                    {accounts
+                      .filter((a) => !a.isActive)
+                      .map((account) => (
+                        <AccountCard
+                          key={account.id}
+                          account={account}
+                          goal={goals.find((g) => g.id === account.progressGoalId) || null}
+                          onClick={() => navigate(`/accounts/${account.id}`)}
+                        />
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
 

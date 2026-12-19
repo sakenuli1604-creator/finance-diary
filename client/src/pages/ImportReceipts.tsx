@@ -144,7 +144,7 @@ export const ImportReceipts: React.FC = () => {
 
   if (imported !== null) {
     return (
-      <div className="min-h-screen bg-app pb-24">
+      <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
         <div className="max-w-2xl mx-auto px-4 py-6">
           <Card className="p-8 text-center space-y-4">
             <CheckCircle2 className="mx-auto text-income" size={48} />
@@ -160,7 +160,7 @@ export const ImportReceipts: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-app pb-24">
+    <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       <div className="bg-surface border-b border-line">
         <div className="max-w-2xl mx-auto px-4 py-4">
           <div className="flex items-center gap-3">

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Edit2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Plus, ChevronRight } from 'lucide-react';
 import { useCategoriesStore } from '../store/categoriesStore';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -116,6 +116,7 @@ export const Categories: React.FC = () => {
     if (!confirm('Вы уверены, что хотите удалить эту категорию?')) return;
     try {
       await deleteCategory(id);
+      setIsModalOpen(false);
       fetchCategories();
     } catch (error: any) {
       alert(error.response?.data?.message || 'Не удалось удалить категорию');
@@ -130,8 +131,73 @@ export const Categories: React.FC = () => {
   const expenseCategories = filteredCategories.filter((c) => c.type === 'expense');
   const incomeCategories = filteredCategories.filter((c) => c.type === 'income');
 
+  // Одна строка на категорию: [иконка] Название …  Свои категории открываются по тапу (удаление — внутри),
+  // базовые не редактируются, поэтому без подписи «По умолчанию» на каждой — они просто сгруппированы отдельно
+  const renderList = (list: any[]) => (
+    <div className="bg-surface rounded-xl border border-line divide-y divide-line overflow-hidden">
+      {list.map((category) => {
+        const content = (
+          <>
+            <div
+              className="w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0"
+              style={{ backgroundColor: category.color || '#E5E7EB' }}
+            >
+              {category.icon || '📌'}
+            </div>
+            <span className="flex-1 min-w-0 truncate text-primary">{category.name}</span>
+            {!category.isDefault && <ChevronRight size={18} className="text-secondary shrink-0" />}
+          </>
+        );
+        return category.isDefault ? (
+          <div key={category.id} className="flex items-center gap-3 px-4 py-2.5">
+            {content}
+          </div>
+        ) : (
+          <button
+            key={category.id}
+            onClick={() => handleOpenEdit(category)}
+            className="w-full text-left flex items-center gap-3 px-4 py-2.5 hover:bg-muted transition-colors"
+          >
+            {content}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderSection = (type: 'expense' | 'income', title: string, list: any[]) => {
+    const mine = list.filter((c) => !c.isDefault);
+    const base = list.filter((c) => c.isDefault);
+    return (
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <button
+            onClick={() => handleOpenCreate(type)}
+            className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700"
+            title="Добавить категорию"
+          >
+            <Plus size={18} />
+          </button>
+        </div>
+        {mine.length > 0 && (
+          <>
+            <p className="text-xs uppercase tracking-wide text-secondary mb-2">Мои</p>
+            {renderList(mine)}
+          </>
+        )}
+        {base.length > 0 && (
+          <>
+            <p className="text-xs uppercase tracking-wide text-secondary mt-4 mb-2">Базовые</p>
+            {renderList(base)}
+          </>
+        )}
+      </div>
+    );
+  };
+
   return (
-    <div className="min-h-screen bg-app pb-24">
+    <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       {/* Header */}
       <div className="bg-surface border-b sticky top-0 z-10">
         <div className="max-w-2xl mx-auto px-4 py-4">
@@ -177,111 +243,10 @@ export const Categories: React.FC = () => {
           <div className="text-center py-8 text-secondary">Загрузка...</div>
         ) : (
           <>
-            {/* Expense Categories */}
-            {(filter === 'all' || filter === 'expense') && (
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-lg font-semibold">Расходы</h2>
-                  <Button
-                    variant="secondary"
-                    onClick={() => handleOpenCreate('expense')}
-                    className="flex items-center gap-1"
-                  >
-                    <Plus size={16} />
-                    Добавить
-                  </Button>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {expenseCategories.map((category) => (
-                    <Card key={category.id} className="p-4">
-                      <div className="flex items-start justify-between mb-3">
-                        <div
-                          className="w-12 h-12 rounded-full flex items-center justify-center text-2xl"
-                          style={{ backgroundColor: category.color || '#E5E7EB' }}
-                        >
-                          {category.icon || '📌'}
-                        </div>
-                        {!category.isDefault && (
-                          <div className="flex gap-1">
-                            <button
-                              onClick={() => handleOpenEdit(category)}
-                              className="p-1 text-secondary hover:text-blue-600"
-                            >
-                              <Edit2 size={16} />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(category.id)}
-                              className="p-1 text-secondary hover:text-expense"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                      <p className="font-medium text-primary text-sm">
-                        {category.name}
-                      </p>
-                      {category.isDefault && (
-                        <p className="text-xs text-secondary mt-1">По умолчанию</p>
-                      )}
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Income Categories */}
-            {(filter === 'all' || filter === 'income') && (
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-lg font-semibold">Доходы</h2>
-                  <Button
-                    variant="secondary"
-                    onClick={() => handleOpenCreate('income')}
-                    className="flex items-center gap-1"
-                  >
-                    <Plus size={16} />
-                    Добавить
-                  </Button>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {incomeCategories.map((category) => (
-                    <Card key={category.id} className="p-4">
-                      <div className="flex items-start justify-between mb-3">
-                        <div
-                          className="w-12 h-12 rounded-full flex items-center justify-center text-2xl"
-                          style={{ backgroundColor: category.color || '#E5E7EB' }}
-                        >
-                          {category.icon || '📌'}
-                        </div>
-                        {!category.isDefault && (
-                          <div className="flex gap-1">
-                            <button
-                              onClick={() => handleOpenEdit(category)}
-                              className="p-1 text-secondary hover:text-blue-600"
-                            >
-                              <Edit2 size={16} />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(category.id)}
-                              className="p-1 text-secondary hover:text-expense"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                      <p className="font-medium text-primary text-sm">
-                        {category.name}
-                      </p>
-                      {category.isDefault && (
-                        <p className="text-xs text-secondary mt-1">По умолчанию</p>
-                      )}
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            )}
+            {(filter === 'all' || filter === 'expense') &&
+              renderSection('expense', 'Расходы', expenseCategories)}
+            {(filter === 'all' || filter === 'income') &&
+              renderSection('income', 'Доходы', incomeCategories)}
           </>
         )}
       </div>
@@ -378,6 +343,16 @@ export const Categories: React.FC = () => {
           <Button type="submit" fullWidth>
             {editingCategory ? 'Сохранить' : 'Создать'}
           </Button>
+
+          {editingCategory && (
+            <button
+              type="button"
+              onClick={() => handleDelete(editingCategory.id)}
+              className="w-full text-center text-sm text-expense hover:underline py-1"
+            >
+              Удалить категорию
+            </button>
+          )}
         </form>
       </Modal>
     </div>

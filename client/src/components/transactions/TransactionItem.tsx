@@ -5,7 +5,7 @@ import { Transaction } from '../../types';
 import { Card } from '../ui/Card';
 import { Amount } from '../ui/Amount';
 import { useTransactionsStore } from '../../store/transactionsStore';
-import { formatMoney } from '../../utils/format';
+import { formatMoney, cleanTitle, formatOperationDate } from '../../utils/format';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -49,17 +49,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
 
   const formatAmount = formatMoney;
 
-  // Время показываем только если оно задано: у импортированных операций и записей без времени там 00:00
-  const formatDate = (date: string) => {
-    const d = new Date(date);
-    const hasTime = d.getHours() !== 0 || d.getMinutes() !== 0;
-    const time = hasTime
-      ? d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
-      : '';
-    if (!showDate) return time;
-    const day = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
-    return time ? `${day}, ${time}` : day;
-  };
+  const formatDate = (date: string) => formatOperationDate(date, showDate);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     longPressFired.current = false;
@@ -199,7 +189,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
               {/* Info */}
               <div className="min-w-0">
                 <h3 className="font-medium text-primary flex items-center gap-1.5">
-                  <span className="truncate">{transaction.title || transaction.category?.name}</span>
+                  <span className="truncate">{cleanTitle(transaction.title) || transaction.category?.name}</span>
                   {transaction.splitGroupId && (
                     <span
                       className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-secondary font-normal"
@@ -210,11 +200,13 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
                   )}
                 </h3>
                 <p className="text-sm text-secondary truncate">
-                  {transaction.title && transaction.category?.name
-                    ? `${transaction.category.name} • `
-                    : ''}
-                  {formatDate(transaction.transactionDate)}
-                  {transaction.shop && ` • ${transaction.shop}`}
+                  {[
+                    transaction.title && transaction.category?.name ? transaction.category.name : '',
+                    formatDate(transaction.transactionDate),
+                    transaction.shop || '',
+                  ]
+                    .filter(Boolean)
+                    .join(' • ')}
                 </p>
                 {transaction.tags && transaction.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-1">

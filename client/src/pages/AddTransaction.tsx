@@ -44,7 +44,7 @@ export const AddTransaction: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app pb-32">
+    <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       {/* Header */}
       <div className="bg-surface border-b">
         <div className="max-w-2xl mx-auto px-4 py-4">

@@ -4,7 +4,7 @@ import { ArrowLeft, Edit2, Trash2, Repeat } from 'lucide-react';
 import { useTransactionsStore } from '../store/transactionsStore';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { formatMoney } from '../utils/format';
+import { formatMoney, cleanTitle } from '../utils/format';
 
 export const TransactionDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -75,7 +75,7 @@ export const TransactionDetail: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-app pb-32">
+    <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       {/* Header */}
       <div className="bg-surface border-b">
         <div className="max-w-2xl mx-auto px-4 py-4">
@@ -118,7 +118,7 @@ export const TransactionDetail: React.FC = () => {
           </div>
 
           <h2 className="text-lg font-semibold mb-2">
-            {selectedTransaction.title || selectedTransaction.category?.name}
+            {cleanTitle(selectedTransaction.title) || selectedTransaction.category?.name}
           </h2>
 
           <p

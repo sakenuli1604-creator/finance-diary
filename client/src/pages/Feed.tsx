@@ -52,7 +52,7 @@ export const Feed: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app pb-24">
+    <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       <div className="bg-surface border-b border-line sticky top-0 z-10">
         <div className="max-w-2xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">

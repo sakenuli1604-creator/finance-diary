@@ -87,7 +87,7 @@ export const Trash: React.FC = () => {
   const formatAmount = formatMoney;
 
   return (
-    <div className="min-h-screen bg-app pb-24">
+    <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       <div className="bg-surface border-b border-line">
         <div className="max-w-2xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">

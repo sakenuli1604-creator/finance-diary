@@ -7,7 +7,7 @@ import { CURRENCIES, convertAmount } from '../utils/currency';
 
 export const Converter: React.FC = () => {
   const navigate = useNavigate();
-  const { rates, fetchRates } = useExchangeRatesStore();
+  const { rates, updatedAt, fetchRates } = useExchangeRatesStore();
 
   const [amount, setAmount] = useState('100');
   const [from, setFrom] = useState('$');
@@ -26,7 +26,7 @@ export const Converter: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app pb-24">
+    <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       <div className="bg-surface border-b border-line">
         <div className="max-w-2xl mx-auto px-4 py-4">
           <div className="flex items-center gap-3">
@@ -44,9 +44,10 @@ export const Converter: React.FC = () => {
             <label className="block text-sm font-medium text-secondary mb-2">Сумма</label>
             <input
               type="number"
+              inputMode="decimal"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="w-full text-3xl font-bold text-center py-3 border-b-2 border-line focus:border-blue-500 outline-none bg-transparent text-primary"
+              className="w-full text-3xl font-bold text-center py-3 px-4 rounded-xl border border-line bg-app text-primary tabular-nums outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 transition"
               autoFocus
             />
           </div>
@@ -94,18 +95,42 @@ export const Converter: React.FC = () => {
         </Card>
 
         <Card className="p-4">
-          <p className="text-sm text-secondary mb-3">Курс относительно всех валют</p>
-          <div className="space-y-2">
+          <div className="flex items-baseline justify-between mb-3 gap-3">
+            <p className="text-sm font-medium text-primary">Курс к 1 {from}</p>
+            {updatedAt && (
+              <p className="text-xs text-secondary">
+                Обновлено{' '}
+                {new Date(updatedAt).toLocaleString('ru-RU', {
+                  day: 'numeric',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </p>
+            )}
+          </div>
+          <div className="divide-y divide-line">
             {CURRENCIES.filter((c) => c.symbol !== from).map((c) => (
-              <div key={c.symbol} className="flex justify-between text-sm">
-                <span className="text-secondary">1 {from}</span>
-                <span className="text-primary font-medium">
+              <button
+                key={c.symbol}
+                type="button"
+                onClick={() => setTo(c.symbol)}
+                className={`w-full flex items-center justify-between py-2.5 px-2 -mx-2 rounded-lg text-sm transition-colors ${
+                  to === c.symbol ? 'bg-blue-500/10' : 'hover:bg-muted'
+                }`}
+                title="Выбрать как валюту результата"
+              >
+                <span className="text-primary">
+                  <span className="font-medium">{c.code.toUpperCase()}</span>
+                  <span className="text-secondary"> · {c.label}</span>
+                </span>
+                <span className="text-primary font-medium tabular-nums">
                   {convertAmount(1, from, c.symbol, rates).toLocaleString('ru-RU', {
                     maximumFractionDigits: 4,
                   })}{' '}
                   {c.symbol}
                 </span>
-              </div>
+              </button>
             ))}
           </div>
         </Card>

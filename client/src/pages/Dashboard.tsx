@@ -1,16 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Plus,
   TrendingUp,
   TrendingDown,
-  Wallet,
-  Target,
   PieChart,
   LogOut,
   Menu,
   Eye,
   EyeOff,
+  Tags,
+  ArrowLeftRight,
+  Settings as SettingsIcon,
+  ChevronRight,
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { accountsAPI } from '../api/accounts';
@@ -22,7 +23,7 @@ import { goalsAPI } from '../api/goals';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Modal } from '../components/ui/Modal';
-import { formatMoney } from '../utils/format';
+import { formatMoney, cleanTitle, formatOperationDate } from '../utils/format';
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -72,14 +73,7 @@ export const Dashboard: React.FC = () => {
 
   const formatAmount = formatMoney;
 
-  const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('ru-RU', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
+  const formatDate = (date: string) => formatOperationDate(date);
 
   if (isLoading) {
     return (
@@ -93,7 +87,7 @@ export const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-app pb-24">
+    <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       {/* Header */}
       <div className="bg-surface border-b border-line">
         <div className="max-w-4xl mx-auto px-4 py-6">
@@ -132,17 +126,27 @@ export const Dashboard: React.FC = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-surface rounded-lg p-3 border border-line">
                 <p className="text-secondary text-xs mb-1">Доходы сегодня</p>
-                <p className="text-lg font-semibold text-income tabular-nums">
+                <p
+                  className={`text-lg font-semibold tabular-nums ${
+                    todayStats.income > 0 ? 'text-income' : 'text-secondary'
+                  }`}
+                >
                   <Amount>
-                    +{formatAmount(todayStats.income)} {primaryCurrency}
+                    {todayStats.income > 0 ? '+' : ''}
+                    {formatAmount(todayStats.income)} {primaryCurrency}
                   </Amount>
                 </p>
               </div>
               <div className="bg-surface rounded-lg p-3 border border-line">
                 <p className="text-secondary text-xs mb-1">Расходы сегодня</p>
-                <p className="text-lg font-semibold text-expense tabular-nums">
+                <p
+                  className={`text-lg font-semibold tabular-nums ${
+                    todayStats.expense > 0 ? 'text-expense' : 'text-secondary'
+                  }`}
+                >
                   <Amount>
-                    -{formatAmount(todayStats.expense)} {primaryCurrency}
+                    {todayStats.expense > 0 ? '-' : ''}
+                    {formatAmount(todayStats.expense)} {primaryCurrency}
                   </Amount>
                 </p>
               </div>
@@ -262,7 +266,7 @@ export const Dashboard: React.FC = () => {
                       </div>
                       <div>
                         <p className="font-medium text-primary">
-                          {transaction.title || transaction.category?.name}
+                          {cleanTitle(transaction.title) || transaction.category?.name}
                         </p>
                         <p className="text-xs text-secondary">
                           {formatDate(transaction.transactionDate)}
@@ -291,44 +295,38 @@ export const Dashboard: React.FC = () => {
 
       {/* Menu Modal */}
       <Modal isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)}>
-        <div className="space-y-2">
-          <Link to="/categories" onClick={() => setIsMenuOpen(false)}>
-            <Card className="p-4 hover:bg-muted">
-              <p className="font-medium text-primary">Категории</p>
-            </Card>
-          </Link>
-
-          <Link to="/budgets" onClick={() => setIsMenuOpen(false)}>
-            <Card className="p-4 hover:bg-muted">
-              <p className="font-medium text-primary">Бюджеты</p>
-            </Card>
-          </Link>
-
-          <Link to="/converter" onClick={() => setIsMenuOpen(false)}>
-            <Card className="p-4 hover:bg-muted">
-              <p className="font-medium text-primary">Конвертер валют</p>
-            </Card>
-          </Link>
-
-          <Link to="/settings" onClick={() => setIsMenuOpen(false)}>
-            <Card className="p-4 hover:bg-muted">
-              <p className="font-medium text-primary">Настройки</p>
-            </Card>
-          </Link>
-
-          <Card
-            onClick={() => {
-              logout();
-              setIsMenuOpen(false);
-            }}
-            className="p-4 hover:bg-expense/10 cursor-pointer"
-          >
-            <div className="flex items-center gap-2 text-expense">
-              <LogOut size={20} />
-              <p className="font-medium">Выйти</p>
-            </div>
-          </Card>
+        {/* Один общий блок с тонкими разделителями вместо отдельных коробок */}
+        <div className="bg-surface rounded-xl border border-line divide-y divide-line overflow-hidden">
+          {[
+            { to: '/categories', label: 'Категории', icon: <Tags size={20} /> },
+            { to: '/budgets', label: 'Бюджеты', icon: <PieChart size={20} /> },
+            { to: '/converter', label: 'Конвертер валют', icon: <ArrowLeftRight size={20} /> },
+            { to: '/settings', label: 'Настройки', icon: <SettingsIcon size={20} /> },
+          ].map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={() => setIsMenuOpen(false)}
+              className="flex items-center gap-3 px-4 py-3.5 text-primary hover:bg-muted transition-colors"
+            >
+              <span className="text-secondary">{item.icon}</span>
+              <span className="flex-1 font-medium">{item.label}</span>
+              <ChevronRight size={18} className="text-secondary" />
+            </Link>
+          ))}
         </div>
+
+        {/* «Выйти» отделён отступом, чтобы не промахнуться по соседнему пункту */}
+        <button
+          onClick={() => {
+            logout();
+            setIsMenuOpen(false);
+          }}
+          className="mt-6 w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border border-line bg-surface text-expense font-medium hover:bg-expense/10 transition-colors"
+        >
+          <LogOut size={20} />
+          Выйти из аккаунта
+        </button>
       </Modal>
     </div>
   );

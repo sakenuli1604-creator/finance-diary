@@ -16,6 +16,10 @@ export interface FeedEvent {
   severity: 'success' | 'info' | 'warning' | 'error';
 }
 
+const formatNum = (n: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(Math.round(n));
+const cleanTitle = (t?: string | null) =>
+  (t || '').replace(/^\s*[+\-−–]\s*\d[\d\s\u00A0]*(?:[.,]\d+)?\s*(?:₸|₽|₴|\$|€)\s*/, '').trim() || (t || '');
+
 class FeedService {
   async getFeed(userId: string, limit = 20): Promise<FeedEvent[]> {
     const events: FeedEvent[] = [];
@@ -199,7 +203,7 @@ class FeedService {
       title: isToday ? 'Сегодня самый дорогой день!' : 'Рекорд расходов за месяц',
       description: `${
         isToday ? 'Сегодня' : new Date(topDay).toLocaleDateString('ru-RU')
-      } потрачено ${Math.round(topAmount)} ${primaryCurrency} — заметно больше обычного.`,
+      } потрачено ${formatNum(topAmount)} ${primaryCurrency} — заметно больше обычного.`,
       createdAt: now,
       severity: 'warning',
     };
@@ -270,7 +274,7 @@ class FeedService {
       type: 'record',
       icon: '💰',
       title: 'Крупная трата на этой неделе',
-      description: `Самая большая покупка: «${biggest.title || biggest.category?.name || 'Операция'}» — ${Math.round(
+      description: `Самая большая покупка: «${cleanTitle(biggest.title) || biggest.category?.name || 'Операция'}» — ${formatNum(
         biggestConverted
       )} ${primaryCurrency}.`,
       createdAt: biggest.createdAt,

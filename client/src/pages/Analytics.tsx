@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { analyticsAPI, ProjectAnalytics } from '../api/analytics';
 import { useTransactionFiltersStore } from '../store/transactionFiltersStore';
-import { countOperations } from '../utils/format';
+import { countOperations, formatPercent, cleanTitle } from '../utils/format';
 import { useAuthStore } from '../store/authStore';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -154,6 +154,13 @@ export const Analytics: React.FC = () => {
 
   const trendsGroupBy = period === 'week' ? 'day' : period === 'month' ? 'week' : 'month';
 
+  // Пустой хвост (период ещё только начался, данных нет) не рисуем — остаётся «висящая» подпись оси
+  const visibleTrends = (() => {
+    const list = [...trends];
+    while (list.length > 1 && !list[list.length - 1].income && !list[list.length - 1].expense) list.pop();
+    return list;
+  })();
+
   const changePeriod = (next: Period) => {
     setPeriod(next);
     setOffset(0);
@@ -242,7 +249,7 @@ export const Analytics: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-app pb-32">
+    <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       {/* Header */}
       <div className="bg-surface border-b sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4">
@@ -403,7 +410,7 @@ export const Analytics: React.FC = () => {
             <h2 className="text-lg font-semibold mb-4">Динамика</h2>
             <div className="w-full h-64 -ml-4">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={trends} barGap={3} barCategoryGap="22%">
+                <BarChart data={visibleTrends} barGap={3} barCategoryGap="22%">
                   <CartesianGrid vertical={false} stroke="currentColor" strokeOpacity={0.1} />
                   <XAxis
                     dataKey="date"
@@ -542,7 +549,7 @@ export const Analytics: React.FC = () => {
                           <p className="font-semibold text-primary">
                             {formatAmount(category.total)} {primaryCurrency}
                           </p>
-                          <p className="text-xs text-secondary">{category.percentage.toFixed(1)}%</p>
+                          <p className="text-xs text-secondary">{formatPercent(category.percentage)}</p>
                         </div>
                         </div>
                         <div className="mt-2 h-1.5 rounded-full bg-line overflow-hidden">
@@ -585,7 +592,7 @@ export const Analytics: React.FC = () => {
                     </div>
                     <div>
                       <p className="font-medium text-primary">
-                        {expense.title || expense.category.name}
+                        {cleanTitle(expense.title) || expense.category.name}
                       </p>
                       <p className="text-xs text-secondary">
                         {new Date(expense.transactionDate).toLocaleDateString('ru-RU')}
