@@ -9,6 +9,7 @@ import { useCategoriesStore } from '../store/categoriesStore';
 import { transactionsAPI, ImportRow } from '../api/transactions';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
+import { formatMoney } from '../utils/format';
 
 type Step = 'upload' | 'map' | 'preview' | 'done';
 type AmountMode = 'single' | 'split';
@@ -706,13 +707,13 @@ export const ImportTransactions: React.FC = () => {
               <span>
                 Расходы:{' '}
                 <span className="text-expense font-medium">
-                  -{includedExpense.toLocaleString('ru-RU')}
+                  -{formatMoney(includedExpense)}
                 </span>
               </span>
               <span>
                 Доходы:{' '}
                 <span className="text-income font-medium">
-                  +{includedIncome.toLocaleString('ru-RU')}
+                  +{formatMoney(includedIncome)}
                 </span>
               </span>
             </div>
@@ -752,7 +753,7 @@ export const ImportTransactions: React.FC = () => {
                         className={`shrink-0 ${row.type === 'income' ? 'text-income' : 'text-expense'}`}
                       >
                         {row.type === 'income' ? '+' : '-'}
-                        {row.amount.toLocaleString('ru-RU')}
+                        {formatMoney(row.amount)}
                       </span>
                     </div>
                     <select

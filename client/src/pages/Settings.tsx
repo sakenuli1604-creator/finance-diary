@@ -162,7 +162,7 @@ export const Settings: React.FC = () => {
             className="flex items-center justify-center gap-2"
           >
             <Download size={16} />
-            Транзакции
+            Операции
           </Button>
           <Button
             variant="secondary"

@@ -7,6 +7,7 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
+import { formatMoney } from '../utils/format';
 
 const PERIOD_LABELS: Record<string, string> = {
   daily: 'День',
@@ -34,8 +35,7 @@ export const Budgets: React.FC = () => {
     fetchCategories('expense');
   }, [fetchBudgets, fetchCategories]);
 
-  const formatAmount = (amount: number) =>
-    new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(amount);
+  const formatAmount = formatMoney;
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();

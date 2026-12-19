@@ -5,6 +5,7 @@ import { transactionsAPI } from '../api/transactions';
 import { Transaction } from '../types';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
+import { formatMoney } from '../utils/format';
 
 export const Trash: React.FC = () => {
   const navigate = useNavigate();
@@ -83,8 +84,7 @@ export const Trash: React.FC = () => {
     });
   };
 
-  const formatAmount = (amount: number) =>
-    new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(amount);
+  const formatAmount = formatMoney;
 
   return (
     <div className="min-h-screen bg-app pb-24">

@@ -11,6 +11,7 @@ import {
   ArrowDown,
   FileUp,
   CheckSquare,
+  MoreHorizontal,
 } from 'lucide-react';
 import { useTransactionsStore } from '../store/transactionsStore';
 import { useAuthStore } from '../store/authStore';
@@ -29,6 +30,7 @@ import {
   localDayEndISO,
   DatePreset,
 } from '../store/transactionFiltersStore';
+import { formatMoney } from '../utils/format';
 
 // Позиция прокрутки списка: после правки операции возвращаемся туда же, где были
 let savedScrollY = 0;
@@ -56,7 +58,8 @@ const dayLabel = (key: string) => {
   });
   if (diffDays === 0) return `Сегодня, ${base}`;
   if (diffDays === 1) return `Вчера, ${base}`;
-  return `${date.toLocaleDateString('ru-RU', { weekday: 'short' })}, ${base}`;
+  const weekday = date.toLocaleDateString('ru-RU', { weekday: 'short' });
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${base}`;
 };
 
 export const Transactions: React.FC = () => {
@@ -74,6 +77,7 @@ export const Transactions: React.FC = () => {
   // Поиск: локальное поле + debounce в сохранённые фильтры
   const [searchInput, setSearchInput] = useState(f.search);
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   // Режим выбора для массовых действий
   const [selectMode, setSelectMode] = useState(false);
@@ -253,9 +257,7 @@ export const Transactions: React.FC = () => {
     }
   };
 
-  const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat('ru-RU').format(amount);
-  };
+  const formatAmount = formatMoney;
 
   return (
     <div className="min-h-screen bg-app pb-32">
@@ -270,43 +272,71 @@ export const Transactions: React.FC = () => {
               >
                 <ArrowLeft size={24} />
               </button>
-              <h1 className="text-2xl font-bold text-primary">Транзакции</h1>
+              <h1 className="text-2xl font-bold text-primary">Операции</h1>
             </div>
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => navigate('/transactions/import')}
-                className="text-secondary hover:text-primary"
-                title="Импорт из выписки"
-              >
-                <FileUp size={22} />
-              </button>
-              <button
-                onClick={() => {
-                  setSelectMode((v) => !v);
-                  setSelectedIds(new Set());
-                }}
-                className={selectMode ? 'text-blue-600' : 'text-secondary hover:text-primary'}
-                title="Выбрать несколько"
-              >
-                <CheckSquare size={22} />
-              </button>
-              <button
-                onClick={() => navigate('/trash')}
-                className="text-secondary hover:text-primary"
-                title="Корзина"
-              >
-                <Trash2 size={22} />
-              </button>
+            <div className="flex items-center gap-3">
               <button
                 onClick={() => setIsFilterPanelOpen((v) => !v)}
                 className="relative text-secondary hover:text-primary"
+                title="Фильтры"
               >
-                <Filter size={24} />
+                <Filter size={22} />
                 {activeAdvancedFiltersCount > 0 && (
                   <span className="absolute -top-1 -right-1 w-4 h-4 bg-blue-600 text-white text-[10px] rounded-full flex items-center justify-center">
                     {activeAdvancedFiltersCount}
                   </span>
                 )}
+              </button>
+
+              {/* Редкие действия спрятаны в меню, чтобы шапка не пестрела иконками */}
+              <div className="relative">
+                <button
+                  onClick={() => setIsMenuOpen((v) => !v)}
+                  className={selectMode ? 'text-blue-600' : 'text-secondary hover:text-primary'}
+                  title="Ещё"
+                >
+                  <MoreHorizontal size={24} />
+                </button>
+                {isMenuOpen && (
+                  <>
+                    <div className="fixed inset-0 z-20" onClick={() => setIsMenuOpen(false)} />
+                    <div className="absolute right-0 top-9 z-30 w-56 bg-surface border border-line rounded-xl shadow-xl py-1">
+                      <button
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          setSelectMode(true);
+                          setSelectedIds(new Set());
+                        }}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-primary hover:bg-muted"
+                      >
+                        <CheckSquare size={18} className="text-secondary" />
+                        Выбрать несколько
+                      </button>
+                      <button
+                        onClick={() => navigate('/transactions/import')}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-primary hover:bg-muted"
+                      >
+                        <FileUp size={18} className="text-secondary" />
+                        Импорт из выписки
+                      </button>
+                      <button
+                        onClick={() => navigate('/trash')}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-primary hover:bg-muted"
+                      >
+                        <Trash2 size={18} className="text-secondary" />
+                        Корзина
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <button
+                onClick={() => navigate('/transactions/add')}
+                className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700"
+                title="Добавить операцию"
+              >
+                <Plus size={20} />
               </button>
             </div>
           </div>
@@ -539,22 +569,12 @@ export const Transactions: React.FC = () => {
           </div>
         </div>
 
-        {/* Add Button */}
-        <Button
-          onClick={() => navigate('/transactions/add')}
-          fullWidth
-          className="flex items-center justify-center gap-2"
-        >
-          <Plus size={20} />
-          Добавить операцию
-        </Button>
-
         {/* List */}
         {isLoading && transactions.length === 0 ? (
           <div className="text-center py-8 text-secondary">Загрузка...</div>
         ) : filteredTransactions.length === 0 ? (
           <Card className="p-8 text-center">
-            <p className="text-secondary mb-4">Нет транзакций</p>
+            <p className="text-secondary mb-4">Нет операций</p>
             {activeAdvancedFiltersCount > 0 || filter !== 'all' || f.search ? (
               <Button variant="secondary" onClick={resetEverything}>
                 Сбросить фильтры
@@ -570,17 +590,21 @@ export const Transactions: React.FC = () => {
               return (
                 <div key={key} className="space-y-2">
                   <div className="sticky top-0 z-10 -mx-4 px-4 py-1.5 bg-app/95 backdrop-blur flex items-baseline justify-between">
-                    <h2 className="text-sm font-semibold text-secondary capitalize">{dayLabel(key)}</h2>
-                    <span className="text-xs text-secondary">
+                    <h2 className="text-sm font-semibold text-primary">{dayLabel(key)}</h2>
+                    <span className="text-sm font-medium text-secondary tabular-nums">
                       {totals.expense > 0 && (
                         <span className="text-expense">
-                          <Amount>-{formatAmount(totals.expense)}</Amount>
+                          <Amount>
+                            -{formatAmount(totals.expense)} {primaryCurrency}
+                          </Amount>
                         </span>
                       )}
                       {totals.expense > 0 && totals.income > 0 && ' · '}
                       {totals.income > 0 && (
                         <span className="text-income">
-                          <Amount>+{formatAmount(totals.income)}</Amount>
+                          <Amount>
+                            +{formatAmount(totals.income)} {primaryCurrency}
+                          </Amount>
                         </span>
                       )}
                     </span>
@@ -695,14 +719,6 @@ export const Transactions: React.FC = () => {
       )}
 
       {/* Floating Action Button */}
-      {!selectMode && (
-      <button
-        onClick={() => navigate('/transactions/add')}
-        className="fixed bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] right-6 z-40 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 flex items-center justify-center"
-      >
-        <Plus size={28} />
-      </button>
-      )}
     </div>
   );
 };

@@ -22,6 +22,7 @@ import { goalsAPI } from '../api/goals';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Modal } from '../components/ui/Modal';
+import { formatMoney } from '../utils/format';
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -69,9 +70,7 @@ export const Dashboard: React.FC = () => {
     }
   };
 
-  const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat('ru-RU').format(amount);
-  };
+  const formatAmount = formatMoney;
 
   const formatDate = (date: string) => {
     return new Date(date).toLocaleDateString('ru-RU', {
@@ -96,34 +95,34 @@ export const Dashboard: React.FC = () => {
   return (
     <div className="min-h-screen bg-app pb-24">
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
+      <div className="bg-surface border-b border-line">
         <div className="max-w-4xl mx-auto px-4 py-6">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <p className="text-blue-100 text-sm">{greeting},</p>
-              <h1 className="text-2xl font-bold">{user?.name} 👋</h1>
+              <p className="text-secondary text-sm">{greeting},</p>
+              <h1 className="text-2xl font-bold text-primary">{user?.name} 👋</h1>
             </div>
             <button
               onClick={() => setIsMenuOpen(true)}
-              className="text-white hover:bg-blue-500 p-2 rounded-lg transition-colors"
+              className="text-secondary hover:text-primary hover:bg-muted p-2 rounded-lg transition-colors"
             >
               <Menu size={24} />
             </button>
           </div>
 
           {/* Total Balance Card */}
-          <Card className="bg-surface/10 backdrop-blur-lg border-white/20 p-6">
+          <Card className="bg-app border-line p-5 border-t-2 border-t-blue-600">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-blue-100 text-sm">Общий баланс</p>
+              <p className="text-secondary text-sm">Общий баланс</p>
               <button
                 onClick={toggleAmountsHidden}
-                className="text-blue-100 hover:text-white"
+                className="text-secondary hover:text-primary"
                 title={amountsHidden ? 'Показать суммы' : 'Скрыть суммы'}
               >
                 {amountsHidden ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
-            <p className="text-4xl font-bold mb-4">
+            <p className="text-3xl font-bold text-primary tabular-nums mb-4">
               <Amount>
                 {formatAmount(totalBalance)} {primaryCurrency}
               </Amount>
@@ -131,17 +130,17 @@ export const Dashboard: React.FC = () => {
 
             {/* Today Stats */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="bg-surface/10 rounded-lg p-3">
-                <p className="text-blue-100 text-xs mb-1">Доходы сегодня</p>
-                <p className="text-lg font-semibold text-green-300">
+              <div className="bg-surface rounded-lg p-3 border border-line">
+                <p className="text-secondary text-xs mb-1">Доходы сегодня</p>
+                <p className="text-lg font-semibold text-income tabular-nums">
                   <Amount>
                     +{formatAmount(todayStats.income)} {primaryCurrency}
                   </Amount>
                 </p>
               </div>
-              <div className="bg-surface/10 rounded-lg p-3">
-                <p className="text-blue-100 text-xs mb-1">Расходы сегодня</p>
-                <p className="text-lg font-semibold text-red-300">
+              <div className="bg-surface rounded-lg p-3 border border-line">
+                <p className="text-secondary text-xs mb-1">Расходы сегодня</p>
+                <p className="text-lg font-semibold text-expense tabular-nums">
                   <Amount>
                     -{formatAmount(todayStats.expense)} {primaryCurrency}
                   </Amount>
@@ -154,33 +153,21 @@ export const Dashboard: React.FC = () => {
 
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
         {/* Quick Actions */}
-        <div>
-          <h2 className="text-lg font-semibold mb-3">Быстрые действия</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <Card
-              onClick={() => navigate('/transactions/add')}
-              className="p-4 active:scale-95 transition-transform"
-            >
-              <div className="flex flex-col items-center gap-2 text-center">
-                <div className="w-12 h-12 bg-expense/10 text-expense rounded-full flex items-center justify-center">
-                  <TrendingDown size={24} />
-                </div>
-                <p className="font-medium text-primary">Добавить расход</p>
-              </div>
-            </Card>
-
-            <Card
-              onClick={() => navigate('/transactions/add')}
-              className="p-4 active:scale-95 transition-transform"
-            >
-              <div className="flex flex-col items-center gap-2 text-center">
-                <div className="w-12 h-12 bg-income/10 text-income rounded-full flex items-center justify-center">
-                  <TrendingUp size={24} />
-                </div>
-                <p className="font-medium text-primary">Добавить доход</p>
-              </div>
-            </Card>
-          </div>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            onClick={() => navigate('/transactions/add?type=expense')}
+            className="flex items-center justify-center gap-2 py-3 rounded-xl bg-expense/10 text-expense font-medium active:scale-95 transition-transform"
+          >
+            <TrendingDown size={20} />
+            Расход
+          </button>
+          <button
+            onClick={() => navigate('/transactions/add?type=income')}
+            className="flex items-center justify-center gap-2 py-3 rounded-xl bg-income/10 text-income font-medium active:scale-95 transition-transform"
+          >
+            <TrendingUp size={20} />
+            Доход
+          </button>
         </div>
 
         {/* Feed */}
@@ -192,49 +179,6 @@ export const Dashboard: React.FC = () => {
             </Link>
           </div>
           <FeedWidget />
-        </div>
-
-        {/* Main Menu */}
-        <div className="grid grid-cols-2 gap-3">
-          <Link to="/accounts">
-            <Card className="p-6 hover:bg-muted transition-colors active:scale-95">
-              <div className="flex items-center gap-3 mb-2">
-                <Wallet className="text-blue-600" size={24} />
-                <h3 className="font-semibold text-primary">Счета</h3>
-              </div>
-              <p className="text-sm text-secondary">Управление счетами</p>
-            </Card>
-          </Link>
-
-          <Link to="/transactions">
-            <Card className="p-6 hover:bg-muted transition-colors active:scale-95">
-              <div className="flex items-center gap-3 mb-2">
-                <TrendingDown className="text-purple-600" size={24} />
-                <h3 className="font-semibold text-primary">Транзакции</h3>
-              </div>
-              <p className="text-sm text-secondary">История операций</p>
-            </Card>
-          </Link>
-
-          <Link to="/goals">
-            <Card className="p-6 hover:bg-muted transition-colors active:scale-95">
-              <div className="flex items-center gap-3 mb-2">
-                <Target className="text-orange-600" size={24} />
-                <h3 className="font-semibold text-primary">Цели</h3>
-              </div>
-              <p className="text-sm text-secondary">Планирование</p>
-            </Card>
-          </Link>
-
-          <Link to="/analytics">
-            <Card className="p-6 hover:bg-muted transition-colors active:scale-95">
-              <div className="flex items-center gap-3 mb-2">
-                <PieChart className="text-income" size={24} />
-                <h3 className="font-semibold text-primary">Аналитика</h3>
-              </div>
-              <p className="text-sm text-secondary">Статистика</p>
-            </Card>
-          </Link>
         </div>
 
         {/* Active Goals */}
@@ -273,6 +217,12 @@ export const Dashboard: React.FC = () => {
                         style={{ width: `${Math.min(progress, 100)}%` }}
                       />
                     </div>
+                    <p className="text-xs text-secondary mt-1.5 tabular-nums">
+                      <Amount>
+                        {formatAmount(Number(goal.currentAmount))} / {formatAmount(Number(goal.targetAmount))}{' '}
+                        {goal.currency}
+                      </Amount>
+                    </p>
                   </Card>
                 );
               })}
@@ -338,14 +288,6 @@ export const Dashboard: React.FC = () => {
           </div>
         )}
       </div>
-
-      {/* Floating Action Button */}
-      <button
-        onClick={() => navigate('/transactions/add')}
-        className="fixed bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] right-6 w-16 h-16 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center z-10"
-      >
-        <Plus size={32} />
-      </button>
 
       {/* Menu Modal */}
       <Modal isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)}>

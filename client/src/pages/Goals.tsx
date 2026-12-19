@@ -10,6 +10,7 @@ import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { convertAmount } from '../utils/currency';
+import { formatMoney } from '../utils/format';
 
 export const Goals: React.FC = () => {
   const navigate = useNavigate();
@@ -53,9 +54,7 @@ export const Goals: React.FC = () => {
     0
   );
 
-  const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat('ru-RU').format(amount);
-  };
+  const formatAmount = formatMoney;
 
   return (
     <div className="min-h-screen bg-app pb-32">

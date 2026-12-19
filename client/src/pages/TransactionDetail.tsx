@@ -4,6 +4,7 @@ import { ArrowLeft, Edit2, Trash2, Repeat } from 'lucide-react';
 import { useTransactionsStore } from '../store/transactionsStore';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
+import { formatMoney } from '../utils/format';
 
 export const TransactionDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -57,9 +58,7 @@ export const TransactionDetail: React.FC = () => {
     });
   };
 
-  const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat('ru-RU').format(amount);
-  };
+  const formatAmount = formatMoney;
 
   const formatDate = (date: string) => {
     return new Date(date).toLocaleDateString('ru-RU', {

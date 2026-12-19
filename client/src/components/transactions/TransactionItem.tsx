@@ -5,6 +5,7 @@ import { Transaction } from '../../types';
 import { Card } from '../ui/Card';
 import { Amount } from '../ui/Amount';
 import { useTransactionsStore } from '../../store/transactionsStore';
+import { formatMoney } from '../../utils/format';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -46,17 +47,19 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
     }
   };
 
-  const formatAmount = (amount: number) => new Intl.NumberFormat('ru-RU').format(amount);
+  const formatAmount = formatMoney;
 
-  const formatDate = (date: string) =>
-    showDate
-      ? new Date(date).toLocaleDateString('ru-RU', {
-          day: 'numeric',
-          month: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-        })
-      : new Date(date).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  // Время показываем только если оно задано: у импортированных операций и записей без времени там 00:00
+  const formatDate = (date: string) => {
+    const d = new Date(date);
+    const hasTime = d.getHours() !== 0 || d.getMinutes() !== 0;
+    const time = hasTime
+      ? d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+      : '';
+    if (!showDate) return time;
+    const day = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    return time ? `${day}, ${time}` : day;
+  };
 
   const handlePointerDown = (e: React.PointerEvent) => {
     longPressFired.current = false;

@@ -8,6 +8,7 @@ import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { GoalForm } from '../components/goals/GoalForm';
+import { formatMoney } from '../utils/format';
 
 export const GoalDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -134,9 +135,7 @@ export const GoalDetail: React.FC = () => {
     setIsWithdrawModalOpen(true);
   };
 
-  const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat('ru-RU').format(amount);
-  };
+  const formatAmount = formatMoney;
 
   if (!selectedGoal) {
     return <div className="text-center py-8">Загрузка...</div>;

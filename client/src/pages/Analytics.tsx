@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { analyticsAPI, ProjectAnalytics } from '../api/analytics';
 import { useTransactionFiltersStore } from '../store/transactionFiltersStore';
+import { countOperations } from '../utils/format';
 import { useAuthStore } from '../store/authStore';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -18,8 +19,8 @@ import {
   PieChart,
   Pie,
   Cell,
-  LineChart,
-  Line,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -95,14 +96,22 @@ const Delta: React.FC<{ current: number; previous: number; upIsGood: boolean }> 
   if (!previous || previous <= 0) return null;
   const pct = ((current - previous) / previous) * 100;
   if (Math.abs(pct) < 0.5) {
-    return <p className="text-xs text-secondary mt-1">≈ как в прошлом периоде</p>;
+    return (
+      <span className="inline-flex mt-2 px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-secondary">
+        ≈ как в прошлом периоде
+      </span>
+    );
   }
   const up = pct > 0;
   const good = up === upIsGood;
   return (
-    <p className={`text-xs mt-1 ${good ? 'text-income' : 'text-expense'}`}>
+    <span
+      className={`inline-flex items-center gap-1 mt-2 px-2 py-0.5 rounded-full text-xs font-semibold ${
+        good ? 'bg-income/10 text-income' : 'bg-expense/10 text-expense'
+      }`}
+    >
       {up ? '▲' : '▼'} {Math.abs(pct).toFixed(0)}% к прошлому периоду
-    </p>
+    </span>
   );
 };
 
@@ -369,7 +378,7 @@ export const Analytics: React.FC = () => {
           </Card>
 
           <Card className="p-4">
-            <p className="text-sm text-secondary mb-2">Накопления</p>
+            <p className="text-sm text-secondary mb-2">Разница за период</p>
             <p
               className={`text-2xl font-bold ${
                 (summary?.savings || 0) >= 0 ? 'text-blue-600' : 'text-orange-600'
@@ -394,11 +403,13 @@ export const Analytics: React.FC = () => {
             <h2 className="text-lg font-semibold mb-4">Динамика</h2>
             <div className="w-full h-64 -ml-4">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={trends}>
-                  <CartesianGrid strokeDasharray="3 3" />
+                <BarChart data={trends} barGap={3} barCategoryGap="22%">
+                  <CartesianGrid vertical={false} stroke="currentColor" strokeOpacity={0.1} />
                   <XAxis
                     dataKey="date"
                     tick={{ fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
                     tickFormatter={(value) => {
                       const date = new Date(value);
                       if (trendsGroupBy === 'month') {
@@ -407,33 +418,32 @@ export const Analytics: React.FC = () => {
                       return `${date.getDate()}/${date.getMonth() + 1}`;
                     }}
                   />
-                  <YAxis tick={{ fontSize: 12 }} />
+                  <YAxis
+                    tick={{ fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={44}
+                    tickFormatter={(v) =>
+                      v >= 1_000_000 ? `${v / 1_000_000}M` : v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v)
+                    }
+                  />
                   <Tooltip
+                    cursor={{ fill: 'currentColor', fillOpacity: 0.06 }}
                     formatter={(value: any) => formatAmount(value) + ' ' + primaryCurrency}
                     labelFormatter={(label) => {
                       const date = new Date(label);
                       if (trendsGroupBy === 'month') {
                         return date.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
                       }
-                      return date.toLocaleDateString('ru-RU');
+                      return trendsGroupBy === 'week'
+                        ? `Неделя с ${date.toLocaleDateString('ru-RU')}`
+                        : date.toLocaleDateString('ru-RU');
                     }}
                   />
-                  <Legend />
-                  <Line
-                    type="monotone"
-                    dataKey="income"
-                    stroke="#10B981"
-                    strokeWidth={2}
-                    name="Доходы"
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="expense"
-                    stroke="#EF4444"
-                    strokeWidth={2}
-                    name="Расходы"
-                  />
-                </LineChart>
+                  <Legend iconType="circle" />
+                  <Bar dataKey="income" name="Доходы" fill="#10B981" radius={[6, 6, 0, 0]} maxBarSize={36} />
+                  <Bar dataKey="expense" name="Расходы" fill="#EF4444" radius={[6, 6, 0, 0]} maxBarSize={36} />
+                </BarChart>
               </ResponsiveContainer>
             </div>
           </Card>
@@ -471,7 +481,16 @@ export const Analytics: React.FC = () => {
               ) : (
                 <>
                   {/* Pie Chart */}
-                  <div className="w-full h-64 mb-6">
+                  <div className="relative w-full h-64 mb-6">
+                    {/* Итог периода в центре кольца */}
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      <span className="text-xs text-secondary">
+                        {categoryView === 'expense' ? 'Расходы' : 'Доходы'}
+                      </span>
+                      <span className="text-xl font-bold text-primary tabular-nums">
+                        {formatAmount(viewCategories.reduce((sum, c) => sum + c.total, 0))} {primaryCurrency}
+                      </span>
+                    </div>
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
@@ -480,10 +499,12 @@ export const Analytics: React.FC = () => {
                           nameKey="categoryName"
                           cx="50%"
                           cy="50%"
-                          outerRadius={80}
+                          innerRadius={66}
+                          outerRadius={92}
+                          paddingAngle={viewCategories.length > 1 ? 2 : 0}
+                          stroke="none"
                           onClick={(entry: any) => openCategoryOperations(entry)}
                           style={{ cursor: 'pointer' }}
-                          label={(entry) => `${entry.categoryName} ${entry.percentage.toFixed(0)}%`}
                         >
                           {viewCategories.map((entry, index) => (
                             <Cell key={`cell-${entry.categoryId}`} fill={colorFor(entry, index)} />
@@ -501,9 +522,10 @@ export const Analytics: React.FC = () => {
                         type="button"
                         key={category.categoryId}
                         onClick={() => openCategoryOperations(category)}
-                        className="w-full text-left flex items-center justify-between p-3 bg-muted rounded-lg hover:ring-1 hover:ring-blue-500/40 active:scale-[0.99] transition"
+                        className="w-full text-left block p-3 bg-muted rounded-lg hover:ring-1 hover:ring-blue-500/40 active:scale-[0.99] transition"
                         title="Показать операции этой категории"
                       >
+                        <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <div
                             className="w-4 h-4 rounded-full"
@@ -513,7 +535,7 @@ export const Analytics: React.FC = () => {
                             <p className="font-medium text-primary">
                               {category.categoryIcon} {category.categoryName}
                             </p>
-                            <p className="text-xs text-secondary">{category.count} операций</p>
+                            <p className="text-xs text-secondary">{countOperations(category.count)}</p>
                           </div>
                         </div>
                         <div className="text-right">
@@ -521,6 +543,16 @@ export const Analytics: React.FC = () => {
                             {formatAmount(category.total)} {primaryCurrency}
                           </p>
                           <p className="text-xs text-secondary">{category.percentage.toFixed(1)}%</p>
+                        </div>
+                        </div>
+                        <div className="mt-2 h-1.5 rounded-full bg-line overflow-hidden">
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${Math.max(2, Math.min(100, category.percentage))}%`,
+                              backgroundColor: colorFor(category, index),
+                            }}
+                          />
                         </div>
                       </button>
                     ))}
@@ -590,7 +622,7 @@ export const Analytics: React.FC = () => {
                     />
                     <div>
                       <p className="font-medium text-primary">#{project.name}</p>
-                      <p className="text-xs text-secondary">{project.count} операций</p>
+                      <p className="text-xs text-secondary">{countOperations(project.count)}</p>
                     </div>
                   </div>
                   <p className="font-semibold text-primary">
@@ -625,7 +657,7 @@ export const Analytics: React.FC = () => {
                     />
                     <div>
                       <p className="font-medium text-primary">#{tag.name}</p>
-                      <p className="text-xs text-secondary">{tag.count} операций</p>
+                      <p className="text-xs text-secondary">{countOperations(tag.count)}</p>
                     </div>
                   </div>
                   <p className="font-semibold text-primary">

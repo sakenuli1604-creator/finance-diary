@@ -144,7 +144,19 @@ export function parsePdfStatementLines(lines: string[]): PdfParseResult {
 
     const amountCandidates = numberMatches.slice(-2); // последние 1-2 числа в строке
     const firstIdx = rest.indexOf(amountCandidates[0]);
-    const description = rest.slice(0, firstIdx).trim().replace(/\s{2,}/g, ' ');
+    let description = rest.slice(0, firstIdx).trim().replace(/\s{2,}/g, ' ');
+
+    // В выписках Kaspi сумма стоит ПЕРЕД описанием ("- 150,00 ₸ Перевод Анар Б."): текста до суммы нет,
+    // и раньше в название попадала вся строка вместе с суммой. Берём то, что идёт после суммы и знака валюты.
+    if (!description) {
+      const last = amountCandidates[amountCandidates.length - 1];
+      const lastIdx = rest.lastIndexOf(last);
+      description = rest
+        .slice(lastIdx + last.length)
+        .replace(/^\s*(?:₸|₽|₴|\$|€|KZT|RUB|UAH|USD|EUR)\s*/i, '')
+        .trim()
+        .replace(/\s{2,}/g, ' ');
+    }
 
     const row: Record<string, string> = {
       Дата: dateStr,

@@ -2,7 +2,8 @@ import React from 'react';
 import { Wallet, Wifi } from 'lucide-react';
 import { Account, Goal } from '../../types';
 import { Amount } from '../ui/Amount';
-import { shade, isLightColor } from '../../utils/color';
+import { shade } from '../../utils/color';
+import { formatMoney } from '../../utils/format';
 
 interface AccountCardProps {
   account: Account;
@@ -18,18 +19,16 @@ const DEFAULT_COLORS: Record<string, string> = {
   other: '#475569',
 };
 
-const fmt = (n: number) => new Intl.NumberFormat('ru-RU').format(n);
+const fmt = formatMoney;
 
 export const AccountCard: React.FC<AccountCardProps> = ({ account, goal, onClick }) => {
   const type = account.type || 'other';
   const base = account.color || DEFAULT_COLORS[type];
-  const light = isLightColor(base);
-
-  const text = light ? 'text-gray-900' : 'text-white';
-  const subtle = light ? 'text-gray-900/60' : 'text-white/70';
-  const background = light
-    ? `linear-gradient(135deg, ${base} 0%, ${shade(base, -0.14)} 100%)`
-    : `linear-gradient(135deg, ${shade(base, 0.1)} 0%, ${shade(base, -0.4)} 100%)`;
+  // Градиент всегда уходит в тёмное, а текст всегда белый: любой выбранный цвет (даже кислотный)
+  // выглядит спокойно, и читаемость не зависит от оттенка
+  const text = 'text-white';
+  const subtle = 'text-white/70';
+  const background = `linear-gradient(135deg, ${shade(base, -0.1)} 0%, ${shade(base, -0.58)} 100%)`;
 
   const balance = (
     <Amount>
@@ -74,12 +73,15 @@ export const AccountCard: React.FC<AccountCardProps> = ({ account, goal, onClick
             <div className="w-10 h-7 rounded-md bg-gradient-to-br from-yellow-200 to-yellow-500 opacity-90" />
             <p className="text-2xl font-bold leading-none">{balance}</p>
           </div>
-          <div className="relative z-10 flex items-end justify-between gap-3">
-            <p className="text-sm tracking-[0.2em] font-medium">
-              {account.cardLast4 ? `•••• ${account.cardLast4}` : account.name}
-            </p>
+          <div className="relative z-10 flex items-end justify-between gap-3 min-h-[1.25rem]">
             {account.cardLast4 && (
-              <p className={`text-xs truncate ${subtle}`}>{account.name}</p>
+              <p className="text-sm tracking-[0.2em] font-medium">•••• {account.cardLast4}</p>
+            )}
+            {/* название счёта внизу — только если сверху уже стоит название банка, иначе оно было бы дважды */}
+            {account.bankName && (
+              <p className={`text-xs truncate ${subtle} ${account.cardLast4 ? '' : 'text-sm'}`}>
+                {account.name}
+              </p>
             )}
           </div>
         </>
@@ -123,9 +125,9 @@ export const AccountCard: React.FC<AccountCardProps> = ({ account, goal, onClick
                   </p>
                   <p className="text-sm font-bold shrink-0">{goalPercent.toFixed(0)}%</p>
                 </div>
-                <div className={`h-2.5 rounded-full overflow-hidden ${light ? 'bg-black/15' : 'bg-white/25'}`}>
+                <div className="h-2.5 rounded-full overflow-hidden bg-white/25">
                   <div
-                    className={`h-full rounded-full ${light ? 'bg-gray-900' : 'bg-white'}`}
+                    className="h-full rounded-full bg-white"
                     style={{ width: `${goalPercent}%` }}
                   />
                 </div>
@@ -154,7 +156,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({ account, goal, onClick
             <p className="font-semibold truncate">{account.name}</p>
           </div>
           <p className="relative z-10 text-3xl font-bold leading-none">{balance}</p>
-          <p className={`relative z-10 text-xs ${subtle}`}>{account.currency}</p>
+          <span />
         </>
       )}
     </div>

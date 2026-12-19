@@ -1,6 +1,7 @@
 import React from 'react';
 import { Goal } from '../../types';
 import { Card } from '../ui/Card';
+import { formatMoney, countDays } from '../../utils/format';
 
 interface GoalCardProps {
   goal: Goal;
@@ -11,9 +12,7 @@ export const GoalCard: React.FC<GoalCardProps> = ({ goal, onClick }) => {
   const progress = (Number(goal.currentAmount) / Number(goal.targetAmount)) * 100;
   const isCompleted = progress >= 100;
 
-  const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat('ru-RU').format(amount);
-  };
+  const formatAmount = formatMoney;
 
   const daysLeft = goal.deadline
     ? Math.ceil(
@@ -22,69 +21,69 @@ export const GoalCard: React.FC<GoalCardProps> = ({ goal, onClick }) => {
       )
     : null;
 
+  const remaining = Math.max(0, Number(goal.targetAmount) - Number(goal.currentAmount));
+
+  // Темп: сколько откладывать в месяц, чтобы успеть к сроку
+  const perMonth =
+    !isCompleted && daysLeft !== null && daysLeft > 0 && remaining > 0
+      ? remaining / Math.max(1, Math.ceil(daysLeft / 30))
+      : null;
+
   return (
     <Card onClick={onClick} className="p-4">
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-3">
-          <div className="text-3xl">{goal.icon || '🎯'}</div>
-          <div>
-            <h3 className="font-semibold text-primary">{goal.name}</h3>
+      {/* строка 1: иконка, название, процент */}
+      <div className="flex items-center justify-between gap-3 mb-2.5">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="text-2xl shrink-0">{goal.icon || '🎯'}</div>
+          <div className="min-w-0">
+            <h3 className="font-semibold text-primary truncate">{goal.name}</h3>
             {daysLeft !== null && (
               <p className="text-xs text-secondary">
                 {daysLeft > 0
-                  ? `Осталось ${daysLeft} дней`
+                  ? `Осталось ${countDays(daysLeft)}`
                   : daysLeft === 0
-                  ? 'Сегодня!'
-                  : 'Просрочено'}
+                  ? 'Срок — сегодня'
+                  : 'Срок истёк'}
               </p>
             )}
           </div>
         </div>
-        {isCompleted && (
-          <span className="bg-income/10 text-income text-xs font-medium px-2 py-1 rounded">
+        {isCompleted ? (
+          <span className="bg-income/10 text-income text-xs font-medium px-2 py-1 rounded-full shrink-0">
             ✓ Достигнута
           </span>
+        ) : (
+          <span className="text-sm font-semibold text-blue-600 shrink-0">{Math.round(progress)}%</span>
         )}
       </div>
 
-      {/* Progress Bar */}
-      <div className="mb-2">
-        <div className="w-full bg-muted-strong rounded-full h-2">
-          <div
-            className={`h-2 rounded-full transition-all ${
-              isCompleted ? 'bg-green-500' : 'bg-blue-500'
-            }`}
-            style={{ width: `${Math.min(progress, 100)}%` }}
-          />
-        </div>
+      {/* строка 2: прогресс */}
+      <div className="w-full bg-muted-strong rounded-full h-2 mb-2.5">
+        <div
+          className={`h-2 rounded-full transition-all ${isCompleted ? 'bg-green-500' : 'bg-blue-500'}`}
+          style={{ width: `${Math.min(progress, 100)}%` }}
+        />
       </div>
 
-      {/* Amounts */}
-      <div className="flex justify-between items-end">
-        <div>
-          <p className="text-sm text-secondary">Накоплено</p>
-          <p className="text-lg font-bold text-primary">
-            {formatAmount(Number(goal.currentAmount))} {goal.currency}
+      {/* строка 3: суммы и остаток */}
+      <div className="flex items-baseline justify-between gap-3 text-sm tabular-nums">
+        <p className="text-primary font-semibold">
+          {formatAmount(Number(goal.currentAmount))}{' '}
+          <span className="text-secondary font-normal">
+            / {formatAmount(Number(goal.targetAmount))} {goal.currency}
+          </span>
+        </p>
+        {!isCompleted && (
+          <p className="text-secondary text-xs text-right">
+            осталось {formatAmount(remaining)} {goal.currency}
           </p>
-        </div>
-        <div className="text-right">
-          <p className="text-sm text-secondary">Цель</p>
-          <p className="text-lg font-semibold text-secondary">
-            {formatAmount(Number(goal.targetAmount))} {goal.currency}
-          </p>
-        </div>
+        )}
       </div>
 
-      {/* Remaining */}
-      {!isCompleted && (
-        <div className="mt-2 pt-2 border-t">
-          <p className="text-sm text-secondary">
-            Осталось:{' '}
-            <span className="font-semibold text-primary">
-              {formatAmount(Number(goal.targetAmount) - Number(goal.currentAmount))} {goal.currency}
-            </span>
-          </p>
-        </div>
+      {perMonth !== null && (
+        <p className="text-xs text-secondary mt-1.5">
+          Чтобы успеть: ≈ {formatAmount(Math.ceil(perMonth))} {goal.currency}/мес
+        </p>
       )}
     </Card>
   );
