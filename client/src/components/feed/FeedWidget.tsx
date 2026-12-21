@@ -3,11 +3,12 @@ import { feedAPI } from '../../api/feed';
 import { FeedEvent } from '../../types';
 import { Card } from '../ui/Card';
 
-const SEVERITY_STYLES: Record<string, string> = {
-  success: 'bg-income/10 border-income/30',
-  info: 'bg-blue-500/10 border-blue-500/30',
-  warning: 'bg-orange-500/10 border-orange-500/30',
-  error: 'bg-expense/10 border-expense/30',
+// Цвет точки-индикатора слева от события
+const SEVERITY_DOT: Record<string, string> = {
+  success: 'bg-income',
+  info: 'bg-blue-500',
+  warning: 'bg-orange-500',
+  error: 'bg-expense',
 };
 
 interface FeedWidgetProps {
@@ -29,22 +30,22 @@ export const FeedWidget: React.FC<FeedWidgetProps> = ({ limit = 3 }) => {
   if (isLoading) return null;
   if (events.length === 0) return null;
 
+  // Компактно: одна карточка с тонкими разделителями вместо отдельной карточки на каждое событие
   return (
-    <div className="space-y-2">
+    <Card className="divide-y divide-line overflow-hidden">
       {events.map((event) => (
-        <Card
-          key={event.id}
-          className={`p-3 border ${SEVERITY_STYLES[event.severity] || ''}`}
-        >
-          <div className="flex gap-2 items-start">
-            <span className="text-xl shrink-0">{event.icon}</span>
-            <div className="min-w-0">
-              <p className="font-medium text-sm text-primary">{event.title}</p>
-              <p className="text-xs text-secondary line-clamp-2">{event.description}</p>
-            </div>
+        <div key={event.id} className="flex items-center gap-2.5 px-3 py-2">
+          <span className="text-lg shrink-0 leading-none">{event.icon}</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-primary truncate">{event.title}</p>
+            <p className="text-xs text-secondary truncate">{event.description}</p>
           </div>
-        </Card>
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${SEVERITY_DOT[event.severity] || 'bg-secondary'}`}
+            aria-hidden="true"
+          />
+        </div>
       ))}
-    </div>
+    </Card>
   );
 };

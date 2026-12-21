@@ -6,12 +6,14 @@ export interface CreateCategoryDTO {
   type: 'income' | 'expense';
   icon?: string;
   color?: string;
+  excludeFromStats?: boolean;
 }
 
 export interface UpdateCategoryDTO {
   name?: string;
   icon?: string;
   color?: string;
+  excludeFromStats?: boolean;
 }
 
 class CategoryService {
@@ -83,6 +85,7 @@ class CategoryService {
         type: data.type,
         icon: data.icon,
         color: data.color,
+        excludeFromStats: data.excludeFromStats === true,
         isDefault: false,
       },
     });
@@ -91,12 +94,21 @@ class CategoryService {
   async update(userId: string, id: string, data: UpdateCategoryDTO) {
     const category = await this.getById(userId, id);
 
-    if (category.isDefault || category.userId === null) {
-      throw new Error('Cannot edit a default category');
+    // Общие категории (без владельца) не трогаем вообще
+    if (category.userId === null || category.userId !== userId) {
+      throw new Error('Category not found');
     }
 
-    if (category.userId !== userId) {
-      throw new Error('Category not found');
+    // У базовой категории пользователя можно менять только «не учитывать в статистике»;
+    // название, иконка и цвет остаются как были
+    if (category.isDefault) {
+      if (data.excludeFromStats === undefined) {
+        throw new Error('Cannot edit a default category');
+      }
+      return prisma.category.update({
+        where: { id },
+        data: { excludeFromStats: data.excludeFromStats === true },
+      });
     }
 
     return prisma.category.update({
@@ -105,6 +117,7 @@ class CategoryService {
         ...(data.name !== undefined && { name: data.name }),
         ...(data.icon !== undefined && { icon: data.icon }),
         ...(data.color !== undefined && { color: data.color }),
+        ...(data.excludeFromStats !== undefined && { excludeFromStats: data.excludeFromStats === true }),
       },
     });
   }

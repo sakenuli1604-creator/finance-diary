@@ -69,6 +69,7 @@ export const Categories: React.FC = () => {
     type: 'expense' as 'income' | 'expense',
     icon: '📌',
     color: '#3B82F6',
+    excludeFromStats: false,
   });
 
   useEffect(() => {
@@ -82,6 +83,7 @@ export const Categories: React.FC = () => {
       type,
       icon: '📌',
       color: '#3B82F6',
+      excludeFromStats: false,
     });
     setIsModalOpen(true);
   };
@@ -93,6 +95,7 @@ export const Categories: React.FC = () => {
       type: category.type,
       icon: category.icon || '📌',
       color: category.color || '#3B82F6',
+      excludeFromStats: !!category.excludeFromStats,
     });
     setIsModalOpen(true);
   };
@@ -101,7 +104,11 @@ export const Categories: React.FC = () => {
     e.preventDefault();
     try {
       if (editingCategory) {
-        await updateCategory(editingCategory.id, formData);
+        // базовую категорию можно менять только в части «не учитывать в статистике»
+        await updateCategory(
+          editingCategory.id,
+          editingCategory.isDefault ? { excludeFromStats: formData.excludeFromStats } : formData
+        );
       } else {
         await createCategory(formData);
       }
@@ -131,37 +138,30 @@ export const Categories: React.FC = () => {
   const expenseCategories = filteredCategories.filter((c) => c.type === 'expense');
   const incomeCategories = filteredCategories.filter((c) => c.type === 'income');
 
-  // Одна строка на категорию: [иконка] Название …  Свои категории открываются по тапу (удаление — внутри),
-  // базовые не редактируются, поэтому без подписи «По умолчанию» на каждой — они просто сгруппированы отдельно
+  // Одна строка на категорию: [иконка] Название …  Тап открывает правку (у базовых — только галочка «не учитывать в статистике»)
   const renderList = (list: any[]) => (
     <div className="bg-surface rounded-xl border border-line divide-y divide-line overflow-hidden">
-      {list.map((category) => {
-        const content = (
-          <>
-            <div
-              className="w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0"
-              style={{ backgroundColor: category.color || '#E5E7EB' }}
-            >
-              {category.icon || '📌'}
-            </div>
-            <span className="flex-1 min-w-0 truncate text-primary">{category.name}</span>
-            {!category.isDefault && <ChevronRight size={18} className="text-secondary shrink-0" />}
-          </>
-        );
-        return category.isDefault ? (
-          <div key={category.id} className="flex items-center gap-3 px-4 py-2.5">
-            {content}
-          </div>
-        ) : (
-          <button
-            key={category.id}
-            onClick={() => handleOpenEdit(category)}
-            className="w-full text-left flex items-center gap-3 px-4 py-2.5 hover:bg-muted transition-colors"
+      {list.map((category) => (
+        <button
+          key={category.id}
+          onClick={() => handleOpenEdit(category)}
+          className="w-full text-left flex items-center gap-3 px-4 py-2.5 hover:bg-muted transition-colors"
+        >
+          <div
+            className="w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0"
+            style={{ backgroundColor: category.color || '#E5E7EB' }}
           >
-            {content}
-          </button>
-        );
-      })}
+            {category.icon || '📌'}
+          </div>
+          <span className="flex-1 min-w-0 truncate text-primary">{category.name}</span>
+          {category.excludeFromStats && (
+            <span className="text-[11px] px-2 py-0.5 rounded-full bg-muted text-secondary shrink-0">
+              не в статистике
+            </span>
+          )}
+          <ChevronRight size={18} className="text-secondary shrink-0" />
+        </button>
+      ))}
     </div>
   );
 
@@ -255,96 +255,115 @@ export const Categories: React.FC = () => {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={editingCategory ? 'Редактировать категорию' : 'Новая категория'}
+        title={editingCategory ? (editingCategory.isDefault ? editingCategory.name : 'Редактировать категорию') : 'Новая категория'}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            label="Название"
-            placeholder="Например: Продукты"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            required
-          />
-
-          <div>
-            <label className="block text-sm font-medium text-secondary mb-2">
-              Иконка
-            </label>
-            <div className="flex items-center gap-2 mb-2">
-              <div
-                className="w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0"
-                style={{ backgroundColor: formData.color || '#E5E7EB' }}
-              >
-                {formData.icon || '📌'}
-              </div>
-              <input
-                type="text"
-                value={formData.icon}
-                onChange={(e) => setFormData({ ...formData, icon: e.target.value.slice(0, 4) })}
-                placeholder="или вставьте свой эмодзи"
-                className="flex-1 px-3 py-2 text-sm border border-line rounded-lg bg-surface text-primary outline-none"
+          {!editingCategory?.isDefault && (
+            <>
+              <Input
+                label="Название"
+                placeholder="Например: Продукты"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                required
               />
-            </div>
-            <div className="max-h-56 overflow-y-auto space-y-3 pr-1">
-              {ICON_GROUPS.map((group) => (
-                <div key={group.title}>
-                  <p className="text-xs text-secondary mb-1">{group.title}</p>
-                  <div className="grid grid-cols-6 gap-1.5">
-                    {group.icons.map((icon) => (
-                      <button
-                        key={icon}
-                        type="button"
-                        className={`p-1.5 text-2xl rounded-lg border-2 transition-all ${
-                          formData.icon === icon
-                            ? 'border-blue-500 bg-blue-50'
-                            : 'border-line hover:border-line'
-                        }`}
-                        onClick={() => setFormData({ ...formData, icon })}
-                      >
-                        {icon}
-                      </button>
-                    ))}
+
+              <div>
+                <label className="block text-sm font-medium text-secondary mb-2">
+                  Иконка
+                </label>
+                <div className="flex items-center gap-2 mb-2">
+                  <div
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0"
+                    style={{ backgroundColor: formData.color || '#E5E7EB' }}
+                  >
+                    {formData.icon || '📌'}
                   </div>
+                  <input
+                    type="text"
+                    value={formData.icon}
+                    onChange={(e) => setFormData({ ...formData, icon: e.target.value.slice(0, 4) })}
+                    placeholder="или вставьте свой эмодзи"
+                    className="flex-1 px-3 py-2 text-sm border border-line rounded-lg bg-surface text-primary outline-none"
+                  />
                 </div>
-              ))}
-            </div>
-          </div>
+                <div className="max-h-56 overflow-y-auto space-y-3 pr-1">
+                  {ICON_GROUPS.map((group) => (
+                    <div key={group.title}>
+                      <p className="text-xs text-secondary mb-1">{group.title}</p>
+                      <div className="grid grid-cols-6 gap-1.5">
+                        {group.icons.map((icon) => (
+                          <button
+                            key={icon}
+                            type="button"
+                            className={`p-1.5 text-2xl rounded-lg border-2 transition-all ${
+                              formData.icon === icon
+                                ? 'border-blue-500 bg-blue-50'
+                                : 'border-line hover:border-line'
+                            }`}
+                            onClick={() => setFormData({ ...formData, icon })}
+                          >
+                            {icon}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
 
-          <div>
-            <label className="block text-sm font-medium text-secondary mb-2">
-              Цвет
-            </label>
-            <div className="grid grid-cols-6 gap-2">
-              {CATEGORY_COLORS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  className={`h-9 rounded-lg border-2 transition-all ${
-                    formData.color === color
-                      ? 'border-primary scale-110'
-                      : 'border-transparent'
-                  }`}
-                  style={{ backgroundColor: color }}
-                  onClick={() => setFormData({ ...formData, color })}
-                />
-              ))}
-            </div>
-            <label className="flex items-center gap-3 mt-3 text-sm text-secondary">
-              Свой цвет
-              <input
-                type="color"
-                value={/^#[0-9a-fA-F]{6}$/.test(formData.color || '') ? formData.color : '#3B82F6'}
-                onChange={(e) => setFormData({ ...formData, color: e.target.value.toUpperCase() })}
-                className="w-12 h-9 p-0 border border-line rounded-lg bg-transparent cursor-pointer"
-              />
-            </label>
-          </div>
+              <div>
+                <label className="block text-sm font-medium text-secondary mb-2">
+                  Цвет
+                </label>
+                <div className="grid grid-cols-6 gap-2">
+                  {CATEGORY_COLORS.map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      className={`h-9 rounded-lg border-2 transition-all ${
+                        formData.color === color
+                          ? 'border-primary scale-110'
+                          : 'border-transparent'
+                      }`}
+                      style={{ backgroundColor: color }}
+                      onClick={() => setFormData({ ...formData, color })}
+                    />
+                  ))}
+                </div>
+                <label className="flex items-center gap-3 mt-3 text-sm text-secondary">
+                  Свой цвет
+                  <input
+                    type="color"
+                    value={/^#[0-9a-fA-F]{6}$/.test(formData.color || '') ? formData.color : '#3B82F6'}
+                    onChange={(e) => setFormData({ ...formData, color: e.target.value.toUpperCase() })}
+                    className="w-12 h-9 p-0 border border-line rounded-lg bg-transparent cursor-pointer"
+                  />
+                </label>
+              </div>
+            </>
+          )}
+
+          <label className="flex items-start gap-3 p-3 rounded-lg bg-muted cursor-pointer">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={formData.excludeFromStats}
+              onChange={(e) => setFormData({ ...formData, excludeFromStats: e.target.checked })}
+            />
+            <span>
+              <span className="block text-sm font-medium text-primary">Не учитывать в статистике</span>
+              <span className="block text-xs text-secondary mt-0.5">
+                Для долгов и возвратов: деньги двигаются по счетам как обычно, а в аналитику не попадают
+              </span>
+            </span>
+          </label>
 
           <Button type="submit" fullWidth>
             {editingCategory ? 'Сохранить' : 'Создать'}
           </Button>
 
-          {editingCategory && (
+          {editingCategory && !editingCategory.isDefault && (
             <button
               type="button"
               onClick={() => handleDelete(editingCategory.id)}

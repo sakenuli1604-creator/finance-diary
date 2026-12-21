@@ -13,6 +13,8 @@ import { analyticsAPI, ProjectAnalytics } from '../api/analytics';
 import { useTransactionFiltersStore } from '../store/transactionFiltersStore';
 import { countOperations, formatPercent, cleanTitle } from '../utils/format';
 import { useAuthStore } from '../store/authStore';
+import { useCategoriesStore } from '../store/categoriesStore';
+import { niceAxis, weekRangeLabel, weekRangeFull, dayLabel, monthShort, monthLong, dayFull } from '../utils/chart';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import {
@@ -154,12 +156,26 @@ export const Analytics: React.FC = () => {
 
   const trendsGroupBy = period === 'week' ? 'day' : period === 'month' ? 'week' : 'month';
 
+  // Категории с галочкой «не учитывать в статистике» — показываем, чтобы цифры не казались заниженными
+  const { categories, fetchCategories } = useCategoriesStore();
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
+  const hiddenCategoryNames = Array.from(
+    new Set(categories.filter((c) => c.excludeFromStats).map((c) => c.name))
+  );
+
   // Пустой хвост (период ещё только начался, данных нет) не рисуем — остаётся «висящая» подпись оси
   const visibleTrends = (() => {
     const list = [...trends];
     while (list.length > 1 && !list[list.length - 1].income && !list[list.length - 1].expense) list.pop();
     return list;
   })();
+
+  // Круглые деления оси Y по самому высокому столбику (0 / 5k / 10k / 15k вместо 0 / 3.5k / 7k / 10.5k)
+  const yAxis = niceAxis(
+    visibleTrends.reduce((m, t) => Math.max(m, Number(t.income) || 0, Number(t.expense) || 0), 0)
+  );
 
   const changePeriod = (next: Period) => {
     setPeriod(next);
@@ -252,7 +268,7 @@ export const Analytics: React.FC = () => {
     <div className="min-h-screen bg-app pb-[calc(env(safe-area-inset-bottom)+7.5rem)]">
       {/* Header */}
       <div className="bg-surface border-b sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-4">
+        <div className="max-w-3xl mx-auto px-4 py-4">
           <div className="flex items-center gap-3 mb-4">
             <button
               onClick={() => navigate('/')}
@@ -350,8 +366,14 @@ export const Analytics: React.FC = () => {
       </div>
 
       <div
-        className={`max-w-4xl mx-auto px-4 py-6 space-y-6 transition-opacity ${isLoading ? 'opacity-50' : ''}`}
+        className={`max-w-3xl mx-auto px-4 py-6 space-y-6 transition-opacity ${isLoading ? 'opacity-50' : ''}`}
       >
+        {hiddenCategoryNames.length > 0 && (
+          <p className="text-xs text-secondary -mb-2">
+            Не учитываются в аналитике: {hiddenCategoryNames.join(', ')}
+          </p>
+        )}
+
         {/* Summary Cards */}
         <div className="grid grid-cols-2 gap-3">
           <Card className="p-4">
@@ -414,15 +436,14 @@ export const Analytics: React.FC = () => {
                   <CartesianGrid vertical={false} stroke="currentColor" strokeOpacity={0.1} />
                   <XAxis
                     dataKey="date"
-                    tick={{ fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
+                    interval={0}
+                    tick={{ fontSize: trendsGroupBy === 'week' ? 11 : 12 }}
                     tickFormatter={(value) => {
-                      const date = new Date(value);
-                      if (trendsGroupBy === 'month') {
-                        return date.toLocaleDateString('ru-RU', { month: 'short' });
-                      }
-                      return `${date.getDate()}/${date.getMonth() + 1}`;
+                      if (trendsGroupBy === 'month') return monthShort(value);
+                      // неделя — диапазон дат (30.11–6.12), а не одна дата, которая может оказаться в прошлом месяце
+                      return trendsGroupBy === 'week' ? weekRangeLabel(value) : dayLabel(value);
                     }}
                   />
                   <YAxis
@@ -430,6 +451,8 @@ export const Analytics: React.FC = () => {
                     axisLine={false}
                     tickLine={false}
                     width={44}
+                    domain={[0, yAxis.top]}
+                    ticks={yAxis.ticks}
                     tickFormatter={(v) =>
                       v >= 1_000_000 ? `${v / 1_000_000}M` : v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v)
                     }
@@ -438,13 +461,8 @@ export const Analytics: React.FC = () => {
                     cursor={{ fill: 'currentColor', fillOpacity: 0.06 }}
                     formatter={(value: any) => formatAmount(value) + ' ' + primaryCurrency}
                     labelFormatter={(label) => {
-                      const date = new Date(label);
-                      if (trendsGroupBy === 'month') {
-                        return date.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
-                      }
-                      return trendsGroupBy === 'week'
-                        ? `Неделя с ${date.toLocaleDateString('ru-RU')}`
-                        : date.toLocaleDateString('ru-RU');
+                      if (trendsGroupBy === 'month') return monthLong(label);
+                      return trendsGroupBy === 'week' ? `Неделя ${weekRangeFull(label)}` : dayFull(label);
                     }}
                   />
                   <Legend iconType="circle" />
@@ -582,25 +600,33 @@ export const Analytics: React.FC = () => {
                   key={expense.id}
                   className="flex items-center justify-between p-3 bg-muted rounded-lg"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
+                      className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center font-bold text-sm ${
                         categoryView === 'expense' ? 'bg-expense/10 text-expense' : 'bg-income/10 text-income'
                       }`}
                     >
                       {index + 1}
                     </div>
-                    <div>
-                      <p className="font-medium text-primary">
+                    <div className="min-w-0">
+                      <p className="font-medium text-primary truncate">
                         {cleanTitle(expense.title) || expense.category.name}
                       </p>
-                      <p className="text-xs text-secondary">
-                        {new Date(expense.transactionDate).toLocaleDateString('ru-RU')}
-                        {expense.shop && ` • ${expense.shop}`}
+                      <p className="text-xs text-secondary flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-0.5">
+                        <span>{new Date(expense.transactionDate).toLocaleDateString('ru-RU')}</span>
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-surface border border-line text-secondary">
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: expense.category.color || '#9CA3AF' }}
+                          />
+                          {expense.category.icon && <span>{expense.category.icon}</span>}
+                          {expense.category.name}
+                        </span>
+                        {expense.shop && <span>• {expense.shop}</span>}
                       </p>
                     </div>
                   </div>
-                  <p className={`font-bold ${categoryView === 'expense' ? 'text-expense' : 'text-income'}`}>
+                  <p className={`font-bold shrink-0 ml-3 ${categoryView === 'expense' ? 'text-expense' : 'text-income'}`}>
                     {formatAmount(Number(expense.amount))} {expense.currency}
                   </p>
                 </div>

@@ -18,9 +18,13 @@ function filterExcluded<T extends { tags?: Array<{ tag: { id: string } }> }>(
   return transactions.filter((t) => !hasExcludedTag(t, set));
 }
 
+// Категории с галочкой «не учитывать в статистике» (долги и т.п.) в аналитику не попадают.
+// Остальные разделы (главная, бюджеты, список операций, балансы счетов) считаются как раньше.
+const COUNTED = { category: { excludeFromStats: false } };
+
 class AnalyticsService {
   async getSummary(userId: string, dateFrom?: Date, dateTo?: Date, excludeTagIds: string[] = []) {
-    const where: any = { userId, isDeleted: false };
+    const where: any = { userId, isDeleted: false, ...COUNTED };
 
     if (dateFrom || dateTo) {
       where.transactionDate = {};
@@ -95,7 +99,7 @@ class AnalyticsService {
   }
 
   async getByCategory(userId: string, dateFrom?: Date, dateTo?: Date, excludeTagIds: string[] = []) {
-    const where: any = { userId, isDeleted: false };
+    const where: any = { userId, isDeleted: false, ...COUNTED };
 
     if (dateFrom || dateTo) {
       where.transactionDate = {};
@@ -185,6 +189,7 @@ class AnalyticsService {
         where: {
           userId,
           isDeleted: false,
+          ...COUNTED,
           transactionDate: {
             gte: dateFrom,
             lte: dateTo,
@@ -293,6 +298,7 @@ class AnalyticsService {
       userId,
       type,
       isDeleted: false,
+      ...COUNTED,
     };
 
     if (dateFrom || dateTo) {
@@ -326,6 +332,7 @@ class AnalyticsService {
       userId,
       type: 'expense',
       isDeleted: false,
+      ...COUNTED,
     };
 
     if (dateFrom || dateTo) {
@@ -391,6 +398,7 @@ class AnalyticsService {
       userId,
       type: 'expense',
       isDeleted: false,
+      ...COUNTED,
     };
 
     if (dateFrom || dateTo) {
@@ -453,6 +461,7 @@ class AnalyticsService {
         userId,
         type: 'expense',
         isDeleted: false,
+        ...COUNTED,
         rating: {
           not: null,
         },
@@ -481,6 +490,7 @@ class AnalyticsService {
         userId,
         type: 'expense',
         isDeleted: false,
+        ...COUNTED,
         rating: null,
         transactionDate: {
           lte: sevenDaysAgo,
@@ -505,6 +515,7 @@ class AnalyticsService {
         userId,
         type: 'expense',
         isDeleted: false,
+        ...COUNTED,
         rating: {
           lte: 2,
         },

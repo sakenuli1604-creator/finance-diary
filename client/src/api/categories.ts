@@ -6,6 +6,7 @@ export interface CreateCategoryData {
   type: 'income' | 'expense';
   icon?: string;
   color?: string;
+  excludeFromStats?: boolean;
 }
 
 export const categoriesAPI = {

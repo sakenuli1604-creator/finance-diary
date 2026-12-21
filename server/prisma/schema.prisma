@@ -61,6 +61,8 @@ model Category {
   icon      String?
   color     String?
   isDefault Boolean  @default(false)
+  // true — операции этой категории (напр. «В долг», «Вернули») не попадают в аналитику; на счета и в список операций они влияют как обычно
+  excludeFromStats Boolean @default(false)
   createdAt DateTime @default(now())
 
   user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)

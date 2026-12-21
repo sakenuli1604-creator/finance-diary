@@ -32,6 +32,8 @@ export interface Category {
   icon?: string;
   color?: string;
   isDefault: boolean;
+  // не попадает в аналитику (долги и т.п.)
+  excludeFromStats?: boolean;
   createdAt: string;
 }
 
