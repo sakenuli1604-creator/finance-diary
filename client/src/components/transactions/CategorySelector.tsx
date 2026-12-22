@@ -35,20 +35,20 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
       <label className="block text-sm font-medium text-secondary mb-2">
         Категория
       </label>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
         {filteredCategories.map((category) => (
           <button
             key={category.id}
             type="button"
             onClick={() => onSelect(category.id)}
-            className={`p-3 rounded-lg border-2 transition-all ${
+            className={`px-1.5 py-2 rounded-lg border-2 transition-all min-w-0 ${
               selectedCategoryId === category.id
-                ? 'border-blue-500 bg-blue-50'
-                : 'border-line hover:border-line'
+                ? 'border-blue-500 bg-blue-500/10'
+                : 'border-line hover:border-blue-500/40'
             }`}
           >
-            <div className="text-2xl mb-1">{category.icon || '📌'}</div>
-            <div className="text-xs font-medium text-secondary">{category.name}</div>
+            <div className="text-xl leading-none mb-1">{category.icon || '📌'}</div>
+            <div className="text-xs font-medium text-secondary leading-tight truncate">{category.name}</div>
           </button>
         ))}
       </div>

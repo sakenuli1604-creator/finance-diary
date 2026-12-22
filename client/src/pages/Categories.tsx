@@ -6,42 +6,10 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
-
-// Иконки по группам — внутри выбора группы подписаны, чтобы быстрее найти нужную
-const ICON_GROUPS: { title: string; icons: string[] }[] = [
-  {
-    title: 'Еда и напитки',
-    icons: ['🍔', '🍕', '🍟', '🌭', '🥪', '🌮', '🍜', '🍣', '🍱', '🥗', '🍝', '🍳', '🥐', '🍞', '🧀', '🍰', '🍩', '🍫', '🍦', '☕', '🍵', '🧋', '🥤', '🍺', '🍷', '🛒', '🥩', '🍎', '🥕', '🍽️'],
-  },
-  {
-    title: 'Транспорт',
-    icons: ['🚕', '🚌', '🚗', '🚙', '🚇', '🚆', '✈️', '🚲', '🛴', '🏍️', '⛽', '🅿️', '🚢', '🛵', '🚖', '🚐', '🛣️', '🧳'],
-  },
-  {
-    title: 'Дом и быт',
-    icons: ['🏠', '🛋️', '🛏️', '💡', '🚿', '🧹', '🧺', '🔧', '🔨', '🪴', '🧴', '🪥', '📶', '🔌', '🗝️', '🐶', '🐱', '🧸'],
-  },
-  {
-    title: 'Покупки и одежда',
-    icons: ['🛍️', '👕', '👖', '👗', '👟', '👜', '🧥', '🧢', '👓', '💍', '⌚', '💄', '🎒', '📦', '🏷️', '🧦'],
-  },
-  {
-    title: 'Техника и интернет',
-    icons: ['💻', '📱', '🖥️', '⌨️', '🖱️', '🎧', '📷', '📸', '🔋', '💾', '🖨️', '📡', '🕹️', '☁️', '🌐', '🤖'],
-  },
-  {
-    title: 'Развлечения и хобби',
-    icons: ['🎮', '🎬', '🎵', '🎸', '🎨', '🎭', '🎤', '📖', '🎲', '🧩', '⚽', '🏀', '🏋️', '🏊', '🎣', '⛺', '🎉', '🎟️'],
-  },
-  {
-    title: 'Здоровье и учёба',
-    icons: ['💊', '🩺', '🦷', '🏥', '🧘', '💆', '💇', '📚', '🎓', '✏️', '📝', '🏫', '🧪', '🔬'],
-  },
-  {
-    title: 'Деньги и работа',
-    icons: ['💰', '💵', '💸', '💳', '🏦', '📈', '📉', '💼', '🧾', '🤝', '🎁', '🪙', '🏆', '📌', '❤️', '⭐'],
-  },
-];
+import { Segmented } from '../components/ui/Segmented';
+import { IconPicker } from '../components/ui/IconPicker';
+import { StickyActions } from '../components/ui/StickyActions';
+import { CATEGORY_ICON_GROUPS } from '../utils/iconGroups';
 
 const CATEGORY_COLORS = [
   // насыщенные
@@ -212,29 +180,15 @@ export const Categories: React.FC = () => {
           </div>
 
           {/* Filter */}
-          <div className="flex gap-2">
-            <Button
-              variant={filter === 'all' ? 'primary' : 'secondary'}
-              onClick={() => setFilter('all')}
-              className="flex-1"
-            >
-              Все
-            </Button>
-            <Button
-              variant={filter === 'expense' ? 'primary' : 'secondary'}
-              onClick={() => setFilter('expense')}
-              className="flex-1"
-            >
-              Расходы
-            </Button>
-            <Button
-              variant={filter === 'income' ? 'primary' : 'secondary'}
-              onClick={() => setFilter('income')}
-              className="flex-1"
-            >
-              Доходы
-            </Button>
-          </div>
+          <Segmented
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: 'Все' },
+              { value: 'expense', label: 'Расходы' },
+              { value: 'income', label: 'Доходы' },
+            ]}
+          />
         </div>
       </div>
 
@@ -272,44 +226,12 @@ export const Categories: React.FC = () => {
                 <label className="block text-sm font-medium text-secondary mb-2">
                   Иконка
                 </label>
-                <div className="flex items-center gap-2 mb-2">
-                  <div
-                    className="w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0"
-                    style={{ backgroundColor: formData.color || '#E5E7EB' }}
-                  >
-                    {formData.icon || '📌'}
-                  </div>
-                  <input
-                    type="text"
-                    value={formData.icon}
-                    onChange={(e) => setFormData({ ...formData, icon: e.target.value.slice(0, 4) })}
-                    placeholder="или вставьте свой эмодзи"
-                    className="flex-1 px-3 py-2 text-sm border border-line rounded-lg bg-surface text-primary outline-none"
-                  />
-                </div>
-                <div className="max-h-56 overflow-y-auto space-y-3 pr-1">
-                  {ICON_GROUPS.map((group) => (
-                    <div key={group.title}>
-                      <p className="text-xs text-secondary mb-1">{group.title}</p>
-                      <div className="grid grid-cols-6 gap-1.5">
-                        {group.icons.map((icon) => (
-                          <button
-                            key={icon}
-                            type="button"
-                            className={`p-1.5 text-2xl rounded-lg border-2 transition-all ${
-                              formData.icon === icon
-                                ? 'border-blue-500 bg-blue-50'
-                                : 'border-line hover:border-line'
-                            }`}
-                            onClick={() => setFormData({ ...formData, icon })}
-                          >
-                            {icon}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <IconPicker
+                  value={formData.icon}
+                  onChange={(icon) => setFormData({ ...formData, icon })}
+                  groups={CATEGORY_ICON_GROUPS}
+                  previewColor={formData.color || '#E5E7EB'}
+                />
               </div>
 
               <div>
@@ -359,19 +281,21 @@ export const Categories: React.FC = () => {
             </span>
           </label>
 
-          <Button type="submit" fullWidth>
-            {editingCategory ? 'Сохранить' : 'Создать'}
-          </Button>
+          <StickyActions>
+            <Button type="submit" fullWidth>
+              {editingCategory ? 'Сохранить' : 'Создать'}
+            </Button>
 
-          {editingCategory && !editingCategory.isDefault && (
-            <button
-              type="button"
-              onClick={() => handleDelete(editingCategory.id)}
-              className="w-full text-center text-sm text-expense hover:underline py-1"
-            >
-              Удалить категорию
-            </button>
-          )}
+            {editingCategory && !editingCategory.isDefault && (
+              <button
+                type="button"
+                onClick={() => handleDelete(editingCategory.id)}
+                className="w-full text-center text-sm text-expense hover:underline py-1"
+              >
+                Удалить категорию
+              </button>
+            )}
+          </StickyActions>
         </form>
       </Modal>
     </div>

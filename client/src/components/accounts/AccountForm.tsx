@@ -4,6 +4,7 @@ import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { AccountCard } from './AccountCard';
 import { CreateAccountData } from '../../api/accounts';
+import { StickyActions } from '../ui/StickyActions';
 import { useGoalsStore } from '../../store/goalsStore';
 
 interface AccountFormProps {
@@ -125,7 +126,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
       </div>
 
       <Input
-        label="Название счета"
+        label="Название счёта"
         placeholder={type === 'cash' ? 'Кошелёк' : 'Kaspi Gold'}
         value={formData.name}
         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -246,9 +247,11 @@ export const AccountForm: React.FC<AccountFormProps> = ({
         </label>
       </div>
 
-      <Button type="submit" fullWidth isLoading={isLoading}>
-        {initialData ? 'Сохранить' : 'Создать счет'}
-      </Button>
+      <StickyActions>
+        <Button type="submit" fullWidth isLoading={isLoading}>
+          {initialData ? 'Сохранить' : 'Создать счёт'}
+        </Button>
+      </StickyActions>
     </form>
   );
 };

@@ -73,12 +73,17 @@ export const useGoalsStore = create<GoalsState>((set) => ({
   updateGoal: async (id: string, data: UpdateGoalData) => {
     try {
       set({ isLoading: true, error: null });
-      const updated = await goalsAPI.update(id, data);
-      set((state) => ({
-        goals: state.goals.map((g) => (g.id === id ? updated : g)),
-        selectedGoal: state.selectedGoal?.id === id ? updated : state.selectedGoal,
-        isLoading: false,
-      }));
+      const response = await goalsAPI.update(id, data);
+      set((state) => {
+        // Если в ответе почему-то нет пунктов цели — оставляем те, что уже загружены, а не затираем их
+        const known = state.goals.find((g) => g.id === id) || (state.selectedGoal?.id === id ? state.selectedGoal : null);
+        const updated = { ...response, items: response.items ?? known?.items ?? [] };
+        return {
+          goals: state.goals.map((g) => (g.id === id ? updated : g)),
+          selectedGoal: state.selectedGoal?.id === id ? updated : state.selectedGoal,
+          isLoading: false,
+        };
+      });
     } catch (error: any) {
       set({
         error: error.response?.data?.message || 'Failed to update goal',

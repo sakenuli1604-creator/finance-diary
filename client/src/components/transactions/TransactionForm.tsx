@@ -5,6 +5,7 @@ import { CategorySelector } from './CategorySelector';
 import { TagSelector } from '../tags/TagSelector';
 import { useAccountsStore } from '../../store/accountsStore';
 import { CreateTransactionData, transactionsAPI } from '../../api/transactions';
+import { formatMoney } from '../../utils/format';
 
 const QUICK_AMOUNTS = [500, 1000, 2000, 5000, 10000];
 
@@ -76,7 +77,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       {/* Account — выбираем счёт первым, чтобы сразу было понятно, в какой валюте вводится сумма */}
       <div>
         <label className="block text-sm font-medium text-secondary mb-2">
-          Счет
+          Счёт
         </label>
         <select
           value={formData.accountId}
@@ -86,7 +87,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         >
           {accounts.map((account) => (
             <option key={account.id} value={account.id}>
-              {account.icon} {account.name} ({account.balance} {account.currency})
+              {account.icon} {account.name} ({formatMoney(Number(account.balance))} {account.currency})
             </option>
           ))}
         </select>
@@ -97,7 +98,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         <label className="block text-sm font-medium text-secondary mb-2">
           Сумма
         </label>
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-baseline justify-center gap-2">
           <input
             type="number"
             step="0.01"
@@ -106,7 +107,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             onChange={(e) =>
               setFormData({ ...formData, amount: parseFloat(e.target.value) || 0 })
             }
-            className="w-full text-4xl font-bold text-center py-4 border-b-2 border-line focus:border-blue-500 outline-none"
+            className="w-56 max-w-[70%] text-4xl font-bold text-right py-4 border-b-2 border-line focus:border-blue-500 outline-none bg-transparent text-primary"
             required
             autoFocus
           />
@@ -178,7 +179,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value })
               }
-              className="w-full px-4 py-2 border border-line rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+              className="w-full px-4 py-2 border border-line rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none bg-surface text-primary"
               rows={3}
               placeholder="Дополнительные детали..."
             />
@@ -195,7 +196,12 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         </div>
       </details>
 
-      <Button type="submit" fullWidth isLoading={isLoading}>
+      <Button
+        type="submit"
+        fullWidth
+        isLoading={isLoading}
+        variant={type === 'income' ? 'income' : 'danger'}
+      >
         {type === 'income' ? 'Добавить доход' : 'Добавить расход'}
       </Button>
     </form>

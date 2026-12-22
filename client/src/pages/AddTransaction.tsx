@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useTransactionsStore } from '../store/transactionsStore';
 import { TransactionForm } from '../components/transactions/TransactionForm';
 import { SplitTransactionForm } from '../components/transactions/SplitTransactionForm';
-import { Button } from '../components/ui/Button';
+import { Segmented } from '../components/ui/Segmented';
 import { CreateTransactionData, CreateSplitTransactionData } from '../api/transactions';
 
 export const AddTransaction: React.FC = () => {
@@ -69,23 +69,15 @@ export const AddTransaction: React.FC = () => {
           </p>
         )}
 
-        {/* Type Selector */}
-        <div className="flex gap-2">
-          <Button
-            variant={type === 'expense' ? 'primary' : 'secondary'}
-            onClick={() => setType('expense')}
-            fullWidth
-          >
-            Расход
-          </Button>
-          <Button
-            variant={type === 'income' ? 'primary' : 'secondary'}
-            onClick={() => setType('income')}
-            fullWidth
-          >
-            Доход
-          </Button>
-        </div>
+        {/* Type Selector: красный — расход, зелёный — доход, чтобы случайно не занести не в тот режим */}
+        <Segmented
+          value={type}
+          onChange={setType}
+          options={[
+            { value: 'expense', label: 'Расход', activeClass: 'bg-expense text-white' },
+            { value: 'income', label: 'Доход', activeClass: 'bg-income text-white' },
+          ]}
+        />
 
         {/* Split mode toggle — недоступен при повторе операции */}
         {!repeatTemplate && (

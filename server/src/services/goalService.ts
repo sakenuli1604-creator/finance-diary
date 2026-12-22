@@ -150,6 +150,7 @@ class GoalService {
       },
       include: {
         account: true,
+        items: { orderBy: { createdAt: 'asc' } },
       },
     });
 

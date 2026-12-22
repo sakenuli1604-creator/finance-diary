@@ -14,6 +14,7 @@ import { useTransactionFiltersStore } from '../store/transactionFiltersStore';
 import { countOperations, formatPercent, cleanTitle } from '../utils/format';
 import { useAuthStore } from '../store/authStore';
 import { useCategoriesStore } from '../store/categoriesStore';
+import { Segmented } from '../components/ui/Segmented';
 import { niceAxis, weekRangeLabel, weekRangeFull, dayLabel, monthShort, monthLong, dayFull } from '../utils/chart';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -280,29 +281,15 @@ export const Analytics: React.FC = () => {
           </div>
 
           {/* Period Selector */}
-          <div className="flex gap-2">
-            <Button
-              variant={period === 'week' ? 'primary' : 'secondary'}
-              onClick={() => changePeriod('week')}
-              className="flex-1"
-            >
-              Неделя
-            </Button>
-            <Button
-              variant={period === 'month' ? 'primary' : 'secondary'}
-              onClick={() => changePeriod('month')}
-              className="flex-1"
-            >
-              Месяц
-            </Button>
-            <Button
-              variant={period === 'year' ? 'primary' : 'secondary'}
-              onClick={() => changePeriod('year')}
-              className="flex-1"
-            >
-              Год
-            </Button>
-          </div>
+          <Segmented
+            value={period}
+            onChange={changePeriod}
+            options={[
+              { value: 'week', label: 'Неделя' },
+              { value: 'month', label: 'Месяц' },
+              { value: 'year', label: 'Год' },
+            ]}
+          />
 
           {/* Навигация по прошлым периодам */}
           <div className="flex items-center justify-between mt-3">
@@ -484,19 +471,16 @@ export const Analytics: React.FC = () => {
                 <h2 className="text-lg font-semibold">
                   {categoryView === 'expense' ? 'Расходы по категориям' : 'Доходы по категориям'}
                 </h2>
-                <div className="flex bg-muted rounded-lg p-0.5 shrink-0">
-                  {(['expense', 'income'] as const).map((v) => (
-                    <button
-                      key={v}
-                      onClick={() => setCategoryView(v)}
-                      className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                        categoryView === v ? 'bg-surface text-primary shadow-sm' : 'text-secondary'
-                      }`}
-                    >
-                      {v === 'expense' ? 'Расходы' : 'Доходы'}
-                    </button>
-                  ))}
-                </div>
+                <Segmented
+                  fullWidth={false}
+                  className="shrink-0"
+                  value={categoryView}
+                  onChange={setCategoryView}
+                  options={[
+                    { value: 'expense', label: 'Расходы' },
+                    { value: 'income', label: 'Доходы' },
+                  ]}
+                />
               </div>
 
               {viewCategories.length === 0 ? (

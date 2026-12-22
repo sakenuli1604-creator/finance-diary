@@ -30,6 +30,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { BottomNav } from './components/layout/BottomNav';
 import { InstallPWA } from './components/InstallPWA';
 import { TimezoneSync } from './components/TimezoneSync';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 function AppContent() {
   const location = useLocation();
@@ -40,6 +41,7 @@ function AppContent() {
   return (
     <>
       <TimezoneSync />
+      <ErrorBoundary resetKey={location.pathname}>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -226,6 +228,7 @@ function AppContent() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </ErrorBoundary>
 
       {!hideNav && <BottomNav />}
       {!hideNav && <InstallPWA />}

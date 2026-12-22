@@ -131,7 +131,7 @@ export const Accounts: React.FC = () => {
           <div className="text-center py-12">
             <p className="text-secondary mb-4">У вас пока нет счетов</p>
             <Button onClick={() => setIsModalOpen(true)}>
-              Создать первый счет
+              Создать первый счёт
             </Button>
           </div>
         ) : (
@@ -185,7 +185,7 @@ export const Accounts: React.FC = () => {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Новый счет"
+        title="Новый счёт"
       >
         <AccountForm onSubmit={handleCreateAccount} isLoading={isCreating} />
       </Modal>

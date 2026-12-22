@@ -6,6 +6,9 @@ import { CreateGoalData, GoalItemInput } from '../../api/goals';
 import { useAccountsStore } from '../../store/accountsStore';
 import { useAuthStore } from '../../store/authStore';
 import { CURRENCIES } from '../../utils/currency';
+import { IconPicker } from '../ui/IconPicker';
+import { StickyActions } from '../ui/StickyActions';
+import { GOAL_ICON_GROUPS } from '../../utils/iconGroups';
 
 interface GoalFormProps {
   onSubmit: (data: CreateGoalData) => Promise<void>;
@@ -13,8 +16,6 @@ interface GoalFormProps {
   isLoading?: boolean;
   hasItems?: boolean;
 }
-
-const GOAL_ICONS = ['🎯', '🏠', '🚗', '✈️', '💍', '🎓', '💻', '📱', '⌚', '🎮'];
 
 export const GoalForm: React.FC<GoalFormProps> = ({
   onSubmit,
@@ -210,14 +211,14 @@ export const GoalForm: React.FC<GoalFormProps> = ({
 
       <div>
         <label className="block text-sm font-medium text-secondary mb-2">
-          Связать со счетом (опционально)
+          Связать со счётом (опционально)
         </label>
         <select
           value={formData.accountId || ''}
           onChange={(e) =>
             setFormData({ ...formData, accountId: e.target.value || undefined })
           }
-          className="w-full px-4 py-2 border border-line rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+          className="w-full px-4 py-2 border border-line rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none bg-surface text-primary"
         >
           <option value="">Не связывать</option>
           {accounts.map((account) => (
@@ -239,27 +240,19 @@ export const GoalForm: React.FC<GoalFormProps> = ({
         <label className="block text-sm font-medium text-secondary mb-2">
           Иконка
         </label>
-        <div className="grid grid-cols-5 gap-2">
-          {GOAL_ICONS.map((icon) => (
-            <button
-              key={icon}
-              type="button"
-              className={`p-3 text-2xl rounded-lg border-2 transition-all ${
-                formData.icon === icon
-                  ? 'border-blue-500 bg-blue-50'
-                  : 'border-line hover:border-line'
-              }`}
-              onClick={() => setFormData({ ...formData, icon })}
-            >
-              {icon}
-            </button>
-          ))}
-        </div>
+        <IconPicker
+          value={formData.icon}
+          onChange={(icon) => setFormData({ ...formData, icon })}
+          groups={GOAL_ICON_GROUPS}
+          fallbackIcon="🎯"
+        />
       </div>
 
-      <Button type="submit" fullWidth isLoading={isLoading}>
-        {initialData ? 'Сохранить' : 'Создать цель'}
-      </Button>
+      <StickyActions>
+        <Button type="submit" fullWidth isLoading={isLoading}>
+          {initialData ? 'Сохранить' : 'Создать цель'}
+        </Button>
+      </StickyActions>
     </form>
   );
 };

@@ -7,6 +7,7 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { AccountForm } from '../components/accounts/AccountForm';
+import { cleanTitle, formatOperationDate } from '../utils/format';
 
 export const AccountDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -53,7 +54,7 @@ export const AccountDetail: React.FC = () => {
   };
 
   const handleDelete = async () => {
-    if (!confirm('Вы уверены, что хотите удалить этот счет?')) return;
+    if (!confirm('Вы уверены, что хотите удалить этот счёт?')) return;
 
     try {
       setIsDeleting(true);
@@ -70,15 +71,6 @@ export const AccountDetail: React.FC = () => {
 
   const formatBalance = (balance: number) => {
     return new Intl.NumberFormat('ru-RU').format(balance);
-  };
-
-  const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('ru-RU', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
   };
 
   if (!selectedAccount) {
@@ -122,9 +114,11 @@ export const AccountDetail: React.FC = () => {
                 <Edit2 size={18} />
               </Button>
               <Button
-                variant="danger"
+                variant="secondary"
                 onClick={handleDelete}
                 isLoading={isDeleting}
+                className="!text-expense border border-expense/40"
+                aria-label="Удалить счёт"
               >
                 <Trash2 size={18} />
               </Button>
@@ -147,30 +141,48 @@ export const AccountDetail: React.FC = () => {
             </Card>
           ) : (
             <div className="space-y-2">
-              {history.map((item) => (
-                <Card key={item.id} className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium text-primary">
-                        {item.description}
-                      </p>
-                      <p className="text-sm text-secondary">
-                        {formatDate(item.date)}
+              {history.map((item) => {
+                const isTransfer = item.kind === 'transfer';
+                const amount = Number(item.amount);
+                const title = isTransfer
+                  ? item.description
+                  : cleanTitle(item.title) || item.category?.name || item.description;
+                const subtitle = [
+                  !isTransfer && item.title && item.category?.name ? item.category.name : '',
+                  formatOperationDate(item.date),
+                  item.shop || '',
+                ]
+                  .filter(Boolean)
+                  .join(' • ');
+                return (
+                  <Card
+                    key={item.id}
+                    className="p-3.5"
+                    onClick={isTransfer ? undefined : () => navigate(`/transactions/${item.id}`)}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className="w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0"
+                          style={{ backgroundColor: isTransfer ? undefined : item.category?.color || '#E5E7EB' }}
+                        >
+                          {isTransfer ? '🔁' : item.category?.icon || '📌'}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-medium text-primary truncate">{title}</h3>
+                          <p className="text-sm text-secondary truncate">{subtitle}</p>
+                        </div>
+                      </div>
+                      <p
+                        className={`text-lg font-bold shrink-0 ${amount >= 0 ? 'text-income' : 'text-expense'}`}
+                      >
+                        {amount >= 0 ? '+' : '-'}
+                        {formatBalance(Math.abs(amount))} {item.currency || selectedAccount.currency}
                       </p>
                     </div>
-                    <p
-                      className={`text-lg font-semibold ${
-                        Number(item.amount) >= 0
-                          ? 'text-income'
-                          : 'text-expense'
-                      }`}
-                    >
-                      {Number(item.amount) >= 0 ? '+' : ''}
-                      {formatBalance(Number(item.amount))} {item.currency || selectedAccount.currency}
-                    </p>
-                  </div>
-                </Card>
-              ))}
+                  </Card>
+                );
+              })}
             </div>
           )}
         </div>
@@ -180,7 +192,7 @@ export const AccountDetail: React.FC = () => {
       <Modal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
-        title="Редактировать счет"
+        title="Редактировать счёт"
       >
         <AccountForm
           initialData={{

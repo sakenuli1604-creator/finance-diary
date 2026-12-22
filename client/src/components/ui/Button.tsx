@@ -1,7 +1,7 @@
 import React from 'react';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'danger' | 'income';
   isLoading?: boolean;
   fullWidth?: boolean;
 }
@@ -15,19 +15,31 @@ export const Button: React.FC<ButtonProps> = ({
   className = '',
   ...props
 }) => {
-  const baseStyles = 'px-4 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+  const baseStyles = 'px-4 py-2 rounded-lg font-medium transition-colors';
 
   const variants = {
     primary: 'bg-blue-600 text-white hover:bg-blue-700',
     secondary: 'bg-muted-strong text-primary hover:opacity-80',
     danger: 'bg-expense text-white hover:opacity-90',
+    income: 'bg-income text-white hover:opacity-90',
   };
+
+  // Недоступная кнопка: основная становится нейтрально-серой (читается чётко и в светлой, и в тёмной теме),
+  // остальные — просто бледнеют. Во время загрузки цвет не меняем.
+  const isDisabled = !!disabled && !isLoading;
+  const stateClass = isDisabled
+    ? variant === 'primary'
+      ? 'bg-muted-strong text-secondary cursor-not-allowed'
+      : `${variants[variant]} opacity-50 cursor-not-allowed`
+    : isLoading
+    ? `${variants[variant]} opacity-90 cursor-wait`
+    : variants[variant];
 
   const widthClass = fullWidth ? 'w-full' : '';
 
   return (
     <button
-      className={`${baseStyles} ${variants[variant]} ${widthClass} ${className}`}
+      className={`${baseStyles} ${stateClass} ${widthClass} ${className}`}
       disabled={disabled || isLoading}
       {...props}
     >

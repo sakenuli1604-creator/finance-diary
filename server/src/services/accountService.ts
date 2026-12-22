@@ -222,13 +222,20 @@ class AccountService {
     const items = [
       ...transactions.map((t) => ({
         id: t.id,
+        kind: 'transaction' as const,
         description: t.title || t.category?.name || 'Операция',
+        title: t.title,
+        shop: t.shop,
+        category: t.category
+          ? { name: t.category.name, icon: t.category.icon, color: t.category.color }
+          : null,
         date: t.transactionDate,
         amount: t.type === 'expense' ? -Number(t.amount) : Number(t.amount),
         currency: t.currency,
       })),
       ...transfersOut.map((t) => ({
         id: t.id,
+        kind: 'transfer' as const,
         description: `Перевод → ${t.toAccount?.name ?? ''}`.trim(),
         date: t.createdAt,
         amount: -Number(t.amount),
@@ -236,6 +243,7 @@ class AccountService {
       })),
       ...transfersIn.map((t) => ({
         id: t.id,
+        kind: 'transfer' as const,
         description: `Перевод ← ${t.fromAccount?.name ?? ''}`.trim(),
         date: t.createdAt,
         // Важно: показываем именно зачисленную сумму в валюте ПОЛУЧАТЕЛЯ,

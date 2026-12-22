@@ -273,7 +273,7 @@ export const GoalDetail: React.FC = () => {
             </button>
           </div>
 
-          {selectedGoal.items.length === 0 ? (
+          {(selectedGoal.items?.length ?? 0) === 0 ? (
             <p className="text-sm text-secondary">
               Можно разбить эту цель на несколько вещей — например, «Игровой сетап» →
               монитор, клавиатура, мышь — и копить на каждую отдельно, пока не соберётся вся
@@ -281,7 +281,7 @@ export const GoalDetail: React.FC = () => {
             </p>
           ) : (
             <div className="space-y-4">
-              {selectedGoal.items.map((item) => {
+              {(selectedGoal.items ?? []).map((item) => {
                 const itemProgress =
                   Number(item.targetAmount) > 0
                     ? (Number(item.currentAmount) / Number(item.targetAmount)) * 100
@@ -343,7 +343,7 @@ export const GoalDetail: React.FC = () => {
         </Card>
 
         {/* Actions — общее пополнение доступно только если цель НЕ разбита на пункты */}
-        {!isCompleted && selectedGoal.items.length === 0 && (
+        {!isCompleted && (selectedGoal.items?.length ?? 0) === 0 && (
           <div className="grid grid-cols-2 gap-3">
             <Button
               onClick={() => openDepositModal()}
@@ -375,7 +375,7 @@ export const GoalDetail: React.FC = () => {
           {selectedItemId && (
             <p className="text-sm text-secondary">
               Пункт: <span className="font-medium text-primary">
-                {selectedGoal.items.find((i) => i.id === selectedItemId)?.name}
+                {(selectedGoal.items ?? []).find((i) => i.id === selectedItemId)?.name}
               </span>
             </p>
           )}
@@ -394,7 +394,7 @@ export const GoalDetail: React.FC = () => {
 
           <div>
             <label className="block text-sm font-medium text-secondary mb-2">
-              Списать со счета
+              Списать со счёта
             </label>
             <select
               value={selectedAccountId}
@@ -431,7 +431,7 @@ export const GoalDetail: React.FC = () => {
           {selectedItemId && (
             <p className="text-sm text-secondary">
               Пункт: <span className="font-medium text-primary">
-                {selectedGoal.items.find((i) => i.id === selectedItemId)?.name}
+                {(selectedGoal.items ?? []).find((i) => i.id === selectedItemId)?.name}
               </span>
             </p>
           )}
@@ -446,7 +446,7 @@ export const GoalDetail: React.FC = () => {
 
           <div>
             <label className="block text-sm font-medium text-secondary mb-2">
-              Зачислить на счет
+              Зачислить на счёт
             </label>
             <select
               value={selectedAccountId}
@@ -481,7 +481,7 @@ export const GoalDetail: React.FC = () => {
         <GoalForm
           onSubmit={handleUpdate}
           isLoading={isSaving}
-          hasItems={selectedGoal.items.length > 0}
+          hasItems={(selectedGoal.items?.length ?? 0) > 0}
           initialData={{
             name: selectedGoal.name,
             targetAmount: Number(selectedGoal.targetAmount),

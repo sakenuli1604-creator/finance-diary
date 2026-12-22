@@ -17,6 +17,7 @@ import { useTransactionsStore } from '../store/transactionsStore';
 import { useAuthStore } from '../store/authStore';
 import { useExchangeRatesStore } from '../store/exchangeRatesStore';
 import { useCategoriesStore } from '../store/categoriesStore';
+import { Segmented } from '../components/ui/Segmented';
 import { TransactionItem } from '../components/transactions/TransactionItem';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -173,6 +174,16 @@ export const Transactions: React.FC = () => {
   const totalIncome = sumTotals('income');
   const totalExpense = sumTotals('expense');
   const totalCount = totals ? totals.reduce((n, row) => n + row.count, 0) : transactions.length;
+  // Итоги показываем «за всё время», пока ничего не отфильтровано — иначе подписываем, что это выборка
+  const isFiltered =
+    filter !== 'all' || !!f.search.trim() || !!categoryId || !!amountMin || !!amountMax || !!datePreset;
+  const countOperations = (n: number) => {
+    const m10 = n % 10;
+    const m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return 'операция';
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'операции';
+    return 'операций';
+  };
 
   // ---------- Группировка по дням (только при сортировке по дате) ----------
   const groups = useMemo(() => {
@@ -528,26 +539,23 @@ export const Transactions: React.FC = () => {
           </Card>
         </div>
 
+        <p className="text-xs text-secondary -mt-3 px-1">
+          {isFiltered ? 'По выбранным фильтрам' : 'За всё время'} · {totalCount}{' '}
+          {countOperations(totalCount)}
+        </p>
+
         {/* Filter Tabs + Sort */}
         <div className="flex gap-2 items-center">
-          <Button
-            variant={filter === 'all' ? 'primary' : 'secondary'}
-            onClick={() => f.set({ type: 'all' })}
-          >
-            Все
-          </Button>
-          <Button
-            variant={filter === 'income' ? 'primary' : 'secondary'}
-            onClick={() => f.set({ type: 'income' })}
-          >
-            Доходы
-          </Button>
-          <Button
-            variant={filter === 'expense' ? 'primary' : 'secondary'}
-            onClick={() => f.set({ type: 'expense' })}
-          >
-            Расходы
-          </Button>
+          <Segmented
+            fullWidth={false}
+            value={filter}
+            onChange={(type) => f.set({ type })}
+            options={[
+              { value: 'all', label: 'Все' },
+              { value: 'income', label: 'Доходы' },
+              { value: 'expense', label: 'Расходы' },
+            ]}
+          />
 
           <div className="ml-auto flex items-center gap-1">
             <select

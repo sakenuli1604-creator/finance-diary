@@ -26,10 +26,14 @@ class CategoryService {
       where.type = type;
     }
 
-    return prisma.category.findMany({
+    const list = await prisma.category.findMany({
       where,
       orderBy: [{ isDefault: 'desc' }, { name: 'asc' }],
     });
+
+    // «Другое» — запасной вариант, поэтому всегда в самом низу (порядок остальных не меняется)
+    const isOther = (c: { name: string }) => c.name.trim().toLowerCase() === 'другое';
+    return [...list.filter((c) => !isOther(c)), ...list.filter(isOther)];
   }
 
   async getById(userId: string, id: string) {

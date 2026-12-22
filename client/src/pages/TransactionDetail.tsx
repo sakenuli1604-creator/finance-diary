@@ -141,7 +141,7 @@ export const TransactionDetail: React.FC = () => {
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-secondary">Счет:</span>
+              <span className="text-secondary">Счёт:</span>
               <span className="font-medium">
                 {selectedTransaction.account?.name}
               </span>

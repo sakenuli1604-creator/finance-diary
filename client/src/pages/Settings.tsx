@@ -146,7 +146,6 @@ export const Settings: React.FC = () => {
               type="submit"
               isLoading={isLoading}
               disabled={!dirty || isLoading}
-              className="disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Сохранить
             </Button>
