@@ -8,6 +8,8 @@ import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { formatMoney } from '../utils/format';
+import { alertDialog, confirmDialog } from '../store/dialogStore';
+import { budgetsAPI } from '../api/budgets';
 
 const PERIOD_LABELS: Record<string, string> = {
   daily: 'День',
@@ -28,6 +30,7 @@ export const Budgets: React.FC = () => {
     amount: 0,
     period: 'monthly' as 'daily' | 'weekly' | 'monthly' | 'yearly',
     categoryId: '',
+    rollover: false,
   });
 
   useEffect(() => {
@@ -46,9 +49,10 @@ export const Budgets: React.FC = () => {
         amount: formData.amount,
         period: formData.period,
         categoryId: formData.categoryId || undefined,
+        rollover: formData.rollover,
       });
       setIsModalOpen(false);
-      setFormData({ name: '', amount: 0, period: 'monthly', categoryId: '' });
+      setFormData({ name: '', amount: 0, period: 'monthly', categoryId: '', rollover: false });
     } catch (error) {
       console.error('Failed to create budget:', error);
     } finally {
@@ -57,8 +61,18 @@ export const Budgets: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Удалить бюджет?')) return;
+    if (!await confirmDialog('Удалить бюджет?')) return;
     await deleteBudget(id);
+  };
+
+  const toggleRollover = async (id: string, rollover: boolean) => {
+    try {
+      await budgetsAPI.update(id, { rollover });
+      await fetchBudgets();
+    } catch (error) {
+      console.error('Failed to update budget:', error);
+      alertDialog('Не удалось изменить бюджет');
+    }
   };
 
   const progressColor = (percentage = 0, isOver = false) => {
@@ -91,7 +105,8 @@ export const Budgets: React.FC = () => {
       </div>
 
       <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
-        {isLoading ? (
+        {/* «Загрузка» только пока показывать нечего: при сохранении список остаётся на месте и не мигает */}
+        {isLoading && budgets.length === 0 ? (
           <div className="text-center py-8 text-secondary">Загрузка...</div>
         ) : budgets.length === 0 ? (
           <Card className="p-8 text-center">
@@ -116,7 +131,7 @@ export const Budgets: React.FC = () => {
                   </div>
                   <div className="text-right">
                     <p className="text-sm text-secondary">
-                      {formatAmount(b.spent || 0)} / {formatAmount(b.amount)} {b.currency}
+                      {formatAmount(b.spent || 0)} / {formatAmount(b.limit ?? b.amount)} {b.currency}
                     </p>
                     <p
                       className={`text-xs font-semibold ${
@@ -151,10 +166,24 @@ export const Budgets: React.FC = () => {
                   </button>
                 </div>
 
+                <label className="flex items-center gap-2 mt-3 text-xs text-secondary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={!!b.rollover}
+                    onChange={(e) => toggleRollover(b.id, e.target.checked)}
+                  />
+                  Переносить остаток
+                  {!!b.carried && (
+                    <span className="text-income">
+                      (+{formatAmount(b.carried)} {b.currency} с прошлого периода)
+                    </span>
+                  )}
+                </label>
+
                 {b.isOverBudget && (
                   <div className="mt-3 p-2 bg-expense/10 rounded-lg">
                     <p className="text-xs text-expense font-medium">
-                      ⚠️ Бюджет превышен на {formatAmount((b.spent || 0) - b.amount)} {b.currency}
+                      ⚠️ Бюджет превышен на {formatAmount((b.spent || 0) - (b.limit ?? b.amount))} {b.currency}
                     </p>
                   </div>
                 )}
@@ -217,6 +246,21 @@ export const Budgets: React.FC = () => {
                 ))}
             </select>
           </div>
+
+          <label className="flex items-start gap-3 p-3 rounded-lg bg-muted cursor-pointer">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={formData.rollover}
+              onChange={(e) => setFormData({ ...formData, rollover: e.target.checked })}
+            />
+            <span>
+              <span className="block text-sm font-medium text-primary">Переносить остаток</span>
+              <span className="block text-xs text-secondary mt-0.5">
+                Что не потратили в прошлом периоде, добавится к лимиту следующего
+              </span>
+            </span>
+          </label>
 
           <Button type="submit" fullWidth isLoading={isCreating}>
             Создать

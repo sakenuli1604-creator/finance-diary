@@ -14,6 +14,7 @@ model User {
   name            String
   timezone     String   @default("Asia/Almaty") // IANA-пояс пользователя: от него считаются "сегодня", недели и месяцы бюджетов
   primaryCurrency String   @default("₸")
+  tokenVersion    Int      @default(0) // растёт при смене пароля — все ранее выданные входы перестают действовать
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -25,6 +26,7 @@ model User {
   tags         Tag[]
   budgets      Budget[]
   passwordResets PasswordResetToken[]
+  templates      TransactionTemplate[]
 }
 
 model Account {
@@ -91,6 +93,7 @@ model Transaction {
   isDeleted       Boolean   @default(false) // мягкое удаление — операция в корзине
   deletedAt       DateTime? // когда попала в корзину
   splitGroupId    String? // если операция — часть разбивки по нескольким категориям
+  clientId        String? // id, придуманный клиентом: повторная отправка (офлайн-очередь) не создаёт дубль
   transactionDate DateTime  @default(now())
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -103,6 +106,7 @@ model Transaction {
   @@index([userId, transactionDate])
   @@index([userId, categoryId])
   @@index([userId, accountId])
+  @@unique([userId, clientId])
 }
 
 model Transfer {
@@ -195,6 +199,7 @@ model Budget {
   currency   String // валюта бюджета — снапшот основной валюты пользователя на момент создания
   period     String // 'daily' | 'weekly' | 'monthly' | 'yearly'
   isActive   Boolean   @default(true)
+  rollover   Boolean   @default(false) // неизрасходованный остаток прошлого периода прибавляется к лимиту
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
@@ -212,6 +217,25 @@ model PasswordResetToken {
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Быстрый шаблон операции. Счёт и категория — просто id без внешних ключей:
+// если их удалят, шаблон останется, а поле при подстановке заполнится заново
+model TransactionTemplate {
+  id         String   @id @default(uuid())
+  userId     String
+  name       String
+  type       String // 'income' | 'expense'
+  amount     Decimal? @db.Decimal(15, 2)
+  accountId  String?
+  categoryId String?
+  title      String?
+  shop       String?
+  createdAt  DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

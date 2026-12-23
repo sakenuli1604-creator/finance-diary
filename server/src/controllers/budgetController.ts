@@ -33,7 +33,7 @@ class BudgetController {
 
   async create(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const { categoryId, name, amount, period } = req.body;
+      const { categoryId, name, amount, period, rollover } = req.body;
       if (!name || !amount || !period) {
         return res.status(400).json({ message: 'name, amount and period are required' });
       }
@@ -42,6 +42,7 @@ class BudgetController {
         name,
         amount: parseFloat(amount),
         period,
+        rollover: rollover === true,
       });
       res.status(201).json(budget);
     } catch (error) {

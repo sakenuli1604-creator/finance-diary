@@ -10,6 +10,7 @@ import { Segmented } from '../components/ui/Segmented';
 import { IconPicker } from '../components/ui/IconPicker';
 import { StickyActions } from '../components/ui/StickyActions';
 import { CATEGORY_ICON_GROUPS } from '../utils/iconGroups';
+import { alertDialog, confirmDialog } from '../store/dialogStore';
 
 const CATEGORY_COLORS = [
   // насыщенные
@@ -88,13 +89,13 @@ export const Categories: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Вы уверены, что хотите удалить эту категорию?')) return;
+    if (!await confirmDialog('Вы уверены, что хотите удалить эту категорию?')) return;
     try {
       await deleteCategory(id);
       setIsModalOpen(false);
       fetchCategories();
     } catch (error: any) {
-      alert(error.response?.data?.message || 'Не удалось удалить категорию');
+      alertDialog(error.response?.data?.message || 'Не удалось удалить категорию');
     }
   };
 
@@ -193,7 +194,8 @@ export const Categories: React.FC = () => {
       </div>
 
       <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
-        {isLoading ? (
+        {/* «Загрузка» только пока показывать нечего: при сохранении список остаётся на месте и не мигает */}
+        {isLoading && categories.length === 0 ? (
           <div className="text-center py-8 text-secondary">Загрузка...</div>
         ) : (
           <>

@@ -55,7 +55,7 @@ class AuthService {
     await this.createDefaultCategories(user.id);
 
     // Генерируем токен
-    const token = generateToken({ userId: user.id, email: user.email });
+    const token = generateToken({ userId: user.id, email: user.email, tv: 0 });
 
     return { user, token };
   }
@@ -78,7 +78,7 @@ class AuthService {
     }
 
     // Генерируем токен
-    const token = generateToken({ userId: user.id, email: user.email });
+    const token = generateToken({ userId: user.id, email: user.email, tv: user.tokenVersion });
 
     return {
       user: {
@@ -150,7 +150,8 @@ class AuthService {
     await prisma.$transaction([
       prisma.user.update({
         where: { id: record.userId },
-        data: { password: hashedPassword },
+        // tokenVersion +1: на всех устройствах придётся войти заново с новым паролем
+        data: { password: hashedPassword, tokenVersion: { increment: 1 } },
       }),
       // ссылка одноразовая; заодно чистим все остальные токены пользователя
       prisma.passwordResetToken.deleteMany({ where: { userId: record.userId } }),

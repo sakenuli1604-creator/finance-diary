@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Tag } from '../types';
 import { tagsAPI, CreateTagData } from '../api/tags';
+import { saveCache, loadCache, isNetworkError } from '../utils/offlineCache';
 
 interface TagsState {
   tags: Tag[];
@@ -18,9 +19,11 @@ export const useTagsStore = create<TagsState>((set, get) => ({
     try {
       set({ isLoading: true });
       const tags = await tagsAPI.getAll();
+      saveCache('tags', tags);
       set({ tags, isLoading: false });
     } catch (error) {
-      set({ isLoading: false });
+      const cached = isNetworkError(error) ? loadCache<any[]>('tags') : null;
+      set(cached ? { tags: cached, isLoading: false } : { isLoading: false });
     }
   },
 

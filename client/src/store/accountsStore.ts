@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Account } from '../types';
 import { accountsAPI, CreateAccountData, UpdateAccountData } from '../api/accounts';
+import { saveCache, loadCache, isNetworkError } from '../utils/offlineCache';
 
 interface AccountsState {
   accounts: Account[];
@@ -26,8 +27,14 @@ export const useAccountsStore = create<AccountsState>((set, get) => ({
     try {
       set({ isLoading: true, error: null });
       const accounts = await accountsAPI.getAll();
+      saveCache('accounts', accounts);
       set({ accounts, isLoading: false });
     } catch (error: any) {
+      const cached = isNetworkError(error) ? loadCache<any[]>('accounts') : null;
+      if (cached) {
+        set({ accounts: cached, isLoading: false });
+        return;
+      }
       set({
         error: error.response?.data?.message || 'Failed to fetch accounts',
         isLoading: false,

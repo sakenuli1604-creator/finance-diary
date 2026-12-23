@@ -14,6 +14,8 @@ interface TransactionFormProps {
   onSubmit: (data: CreateTransactionData) => Promise<void>;
   isLoading?: boolean;
   initialData?: Partial<CreateTransactionData>;
+  // сохранить заполненную форму как быстрый шаблон
+  onSaveTemplate?: (name: string, data: CreateTransactionData) => Promise<void>;
 }
 
 export const TransactionForm: React.FC<TransactionFormProps> = ({
@@ -21,8 +23,11 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   onSubmit,
   isLoading = false,
   initialData,
+  onSaveTemplate,
 }) => {
   const { accounts, fetchAccounts } = useAccountsStore();
+  // null — поле имени шаблона скрыто
+  const [templateName, setTemplateName] = useState<string | null>(null);
   const [shopSuggestions, setShopSuggestions] = useState<string[]>([]);
 
   const [formData, setFormData] = useState<CreateTransactionData>({
@@ -33,7 +38,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     title: initialData?.title || '',
     description: initialData?.description || '',
     shop: initialData?.shop || '',
-    transactionDate: new Date().toISOString().split('T')[0],
+    // местная дата: по UTC с 00:00 до 05:00 подставлялось бы вчерашнее число
+    transactionDate: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0],
     tagIds: initialData?.tagIds || [],
   });
 
@@ -59,7 +65,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   }, [type]);
 
   useEffect(() => {
-    if (accounts.length > 0 && !formData.accountId) {
+    if (accounts.length > 0 && !accounts.some((a) => a.id === formData.accountId)) {
       setFormData((prev) => ({ ...prev, accountId: accounts[0].id }));
     }
   }, [accounts]);
@@ -204,6 +210,43 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       >
         {type === 'income' ? 'Добавить доход' : 'Добавить расход'}
       </Button>
+
+      {onSaveTemplate &&
+        (templateName === null ? (
+          <button
+            type="button"
+            className="w-full text-center text-sm text-blue-600 py-1"
+            onClick={() => setTemplateName(formData.title || formData.shop || '')}
+          >
+            ☆ Сохранить как шаблон
+          </button>
+        ) : (
+          <div className="flex gap-2">
+            <input
+              type="text"
+              autoFocus
+              maxLength={40}
+              value={templateName}
+              onChange={(e) => setTemplateName(e.target.value)}
+              placeholder="Название шаблона: Кофе, Такси…"
+              className="flex-1 min-w-0 px-3 py-2 text-sm border border-line rounded-lg bg-surface text-primary outline-none"
+              onKeyDown={(e) => {
+                // Enter в этом поле не должен добавлять операцию
+                if (e.key === 'Enter') e.preventDefault();
+              }}
+            />
+            <Button
+              type="button"
+              disabled={!templateName.trim()}
+              onClick={async () => {
+                await onSaveTemplate(templateName.trim(), formData);
+                setTemplateName(null);
+              }}
+            >
+              Сохранить
+            </Button>
+          </div>
+        ))}
     </form>
   );
 };

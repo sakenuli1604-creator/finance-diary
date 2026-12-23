@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { CURRENCIES } from '../utils/currency';
 import { exportAPI, downloadBlob } from '../api/export';
+import { alertDialog } from '../store/dialogStore';
 
 export const Settings: React.FC = () => {
   const navigate = useNavigate();
@@ -52,7 +53,7 @@ export const Settings: React.FC = () => {
       downloadBlob(blob, filename);
     } catch (error) {
       console.error('Export failed:', error);
-      alert('Не удалось скачать файл');
+      alertDialog('Не удалось скачать файл');
     } finally {
       setExportingKey(null);
     }

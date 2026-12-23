@@ -6,6 +6,7 @@ import { Transaction } from '../types';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { formatMoney } from '../utils/format';
+import { alertDialog, confirmDialog } from '../store/dialogStore';
 
 export const Trash: React.FC = () => {
   const navigate = useNavigate();
@@ -43,7 +44,7 @@ export const Trash: React.FC = () => {
   };
 
   const handlePermanentDelete = async (id: string) => {
-    if (!confirm('Удалить навсегда? Это действие нельзя отменить.')) return;
+    if (!await confirmDialog('Удалить навсегда? Это действие нельзя отменить.')) return;
     try {
       setBusyId(id);
       await transactionsAPI.permanentDelete(id);
@@ -57,7 +58,7 @@ export const Trash: React.FC = () => {
 
   const handleEmptyTrash = async () => {
     if (
-      !confirm(
+      !await confirmDialog(
         'Очистить корзину? Все операции, которые сейчас в корзине, будут удалены навсегда.'
       )
     )
@@ -66,7 +67,7 @@ export const Trash: React.FC = () => {
       setIsEmptying(true);
       const result = await transactionsAPI.emptyTrash(0); // 0 дней = удалить всё, что сейчас в корзине
       await load();
-      alert(`Удалено безвозвратно: ${result.count}`);
+      alertDialog(`Удалено безвозвратно: ${result.count}`);
     } catch (error) {
       console.error('Failed to empty trash:', error);
     } finally {
@@ -120,7 +121,8 @@ export const Trash: React.FC = () => {
           </Card>
         )}
 
-        {isLoading ? (
+        {/* «Загрузка» только пока показывать нечего: при сохранении список остаётся на месте и не мигает */}
+        {isLoading && deleted.length === 0 ? (
           <div className="text-center py-8 text-secondary">Загрузка...</div>
         ) : deleted.length === 0 ? (
           <Card className="p-8 text-center">

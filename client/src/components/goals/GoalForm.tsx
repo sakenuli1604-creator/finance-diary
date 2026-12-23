@@ -9,6 +9,7 @@ import { CURRENCIES } from '../../utils/currency';
 import { IconPicker } from '../ui/IconPicker';
 import { StickyActions } from '../ui/StickyActions';
 import { GOAL_ICON_GROUPS } from '../../utils/iconGroups';
+import { alertDialog } from '../../store/dialogStore';
 
 interface GoalFormProps {
   onSubmit: (data: CreateGoalData) => Promise<void>;
@@ -67,7 +68,7 @@ export const GoalForm: React.FC<GoalFormProps> = ({
     if (isSplitMode) {
       const validItems = items.filter((i) => i.name.trim() && i.targetAmount > 0);
       if (validItems.length < 2) {
-        alert('Укажи минимум 2 пункта с названием и суммой');
+        alertDialog('Укажи минимум 2 пункта с названием и суммой');
         return;
       }
       await onSubmit({

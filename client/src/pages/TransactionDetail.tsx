@@ -5,6 +5,7 @@ import { useTransactionsStore } from '../store/transactionsStore';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { formatMoney, cleanTitle } from '../utils/format';
+import { confirmDialog } from '../store/dialogStore';
 
 export const TransactionDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -21,7 +22,7 @@ export const TransactionDetail: React.FC = () => {
   }, [id, fetchTransaction]);
 
   const handleDelete = async () => {
-    if (!confirm('Вы уверены, что хотите удалить эту транзакцию?')) return;
+    if (!await confirmDialog('Вы уверены, что хотите удалить эту транзакцию?')) return;
 
     try {
       setIsDeleting(true);

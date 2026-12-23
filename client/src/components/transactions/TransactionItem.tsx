@@ -6,6 +6,7 @@ import { Card } from '../ui/Card';
 import { Amount } from '../ui/Amount';
 import { useTransactionsStore } from '../../store/transactionsStore';
 import { formatMoney, cleanTitle, formatOperationDate } from '../../utils/format';
+import { confirmDialog } from '../../store/dialogStore';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -92,7 +93,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
     setIsDragging(false);
 
     if (dragX <= -SWIPE_THRESHOLD) {
-      if (confirm('Удалить операцию? Её можно будет восстановить из корзины.')) {
+      if (await confirmDialog('Удалить операцию? Её можно будет восстановить из корзины.')) {
         await deleteTransaction(transaction.id);
       }
     } else if (dragX >= SWIPE_THRESHOLD) {

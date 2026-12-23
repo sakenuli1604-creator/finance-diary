@@ -1,6 +1,5 @@
 import { prisma } from '../lib/prisma';
 import {
-  startOfDayTz,
   addDaysTz,
   startOfWeekTz,
   startOfMonthTz,
@@ -16,45 +15,50 @@ export interface CreateBudgetDTO {
   name: string;
   amount: number;
   period: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  rollover?: boolean;
 }
 
 export interface UpdateBudgetDTO {
+  rollover?: boolean;
   name?: string;
   amount?: number;
   period?: 'daily' | 'weekly' | 'monthly' | 'yearly';
   isActive?: boolean;
 }
 
-// Границы периода бюджета в часовом поясе пользователя (неделя — с понедельника)
-function getPeriodRange(period: string, tz: string): { start: Date; end: Date } {
+// Границы периода бюджета в часовом поясе пользователя (неделя — с понедельника).
+// offset: 0 — текущий период, -1 — прошлый
+function getPeriodRange(period: string, tz: string, offset = 0): { start: Date; end: Date } {
   const now = new Date();
 
   if (period === 'daily') {
-    return { start: startOfDayTz(now, tz), end: addDaysTz(now, 1, tz) };
+    return { start: addDaysTz(now, offset, tz), end: addDaysTz(now, offset + 1, tz) };
   }
 
   if (period === 'weekly') {
-    return { start: startOfWeekTz(now, tz), end: startOfWeekTz(now, tz, 1) };
+    return { start: startOfWeekTz(now, tz, offset), end: startOfWeekTz(now, tz, offset + 1) };
   }
 
   if (period === 'yearly') {
-    return { start: startOfYearTz(now, tz), end: startOfYearTz(now, tz, 1) };
+    return { start: startOfYearTz(now, tz, offset), end: startOfYearTz(now, tz, offset + 1) };
   }
 
   // monthly по умолчанию
-  return { start: startOfMonthTz(now, tz), end: startOfMonthTz(now, tz, 1) };
+  return { start: startOfMonthTz(now, tz, offset), end: startOfMonthTz(now, tz, offset + 1) };
 }
 
 class BudgetService {
-  private async attachSpent(userId: string, budget: any, rates: Record<string, number>) {
-    const tz = await getUserTimezone(userId);
-    const { start, end } = getPeriodRange(budget.period, tz);
-
+  private async spentBetween(
+    userId: string,
+    budget: any,
+    range: { start: Date; end: Date },
+    rates: Record<string, number>
+  ): Promise<number> {
     const where: any = {
       userId,
       type: 'expense',
       isDeleted: false,
-      transactionDate: { gte: start, lt: end },
+      transactionDate: { gte: range.start, lt: range.end },
     };
     if (budget.categoryId) where.categoryId = budget.categoryId;
 
@@ -63,20 +67,38 @@ class BudgetService {
       include: { account: { select: { currency: true } } },
     });
 
-    const spent = transactions.reduce(
+    return transactions.reduce(
       (sum, t) => sum + convertAmount(Number(t.amount), t.currency, budget.currency, rates),
       0
     );
+  }
 
+  private async attachSpent(userId: string, budget: any, rates: Record<string, number>) {
+    const tz = await getUserTimezone(userId);
+    const current = getPeriodRange(budget.period, tz);
+    const spent = await this.spentBetween(userId, budget, current, rates);
     const amount = Number(budget.amount);
-    const percentage = amount > 0 ? Math.min((spent / amount) * 100, 100) : 0;
+
+    // Перенос остатка: только из предыдущего периода и только если бюджет тогда уже существовал.
+    // Перерасход не переносится (следующий период не урезается)
+    let carried = 0;
+    if (budget.rollover && budget.createdAt < current.start) {
+      const previous = getPeriodRange(budget.period, tz, -1);
+      carried = Math.max(amount - (await this.spentBetween(userId, budget, previous, rates)), 0);
+    }
+
+    const limit = amount + carried;
+    const percentage = limit > 0 ? Math.min((spent / limit) * 100, 100) : 0;
 
     return {
       ...budget,
       spent,
+      carried,
+      limit,
       percentage,
-      remaining: Math.max(amount - spent, 0),
-      isOverBudget: spent > amount,
+      remaining: Math.max(limit - spent, 0),
+      isOverBudget: spent > limit,
+      periodStart: current.start,
     };
   }
 
@@ -146,6 +168,7 @@ class BudgetService {
         amount: data.amount,
         currency: user?.primaryCurrency || '₸',
         period: data.period,
+        rollover: data.rollover === true,
       },
       include: { category: true },
     });
@@ -157,9 +180,11 @@ class BudgetService {
       throw new Error('Budget not found');
     }
 
+    // только эти поля: чужой userId и прочее из тела запроса сюда не попадут
+    const { name, amount, period, isActive, rollover } = data;
     return prisma.budget.update({
       where: { id },
-      data,
+      data: { name, amount, period, isActive, rollover },
       include: { category: true },
     });
   }
@@ -180,6 +205,7 @@ class BudgetService {
       .map((b) => ({
         budgetId: b.id,
         budgetName: b.name,
+        periodStart: b.periodStart,
         categoryName: b.category?.name,
         percentage: b.percentage,
         remaining: b.remaining,

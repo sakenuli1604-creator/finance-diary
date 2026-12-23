@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finance-diary-v1';
+const CACHE_NAME = 'finance-diary-v2';
 const APP_SHELL = ['/', '/index.html', '/manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -33,6 +33,11 @@ self.addEventListener('fetch', (event) => {
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         return response;
       })
-      .catch(() => caches.match(event.request))
+      // без сети: что есть в кэше, а для перехода на любую страницу приложения — index.html
+      .catch(() =>
+        caches
+          .match(event.request)
+          .then((cached) => cached || (event.request.mode === 'navigate' ? caches.match('/index.html') : Response.error()))
+      )
   );
 });

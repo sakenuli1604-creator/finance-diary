@@ -2,6 +2,7 @@ import api from './axios';
 import { Transaction } from '../types';
 
 export interface CreateTransactionData {
+  clientId?: string;
   accountId: string;
   categoryId: string;
   type: 'income' | 'expense';
@@ -78,6 +79,12 @@ export interface ImportAnalysis {
 }
 
 export const transactionsAPI = {
+  // id и тип всех операций под фильтрами (для «Выбрать все»)
+  getIds: async (filters?: TransactionFilters): Promise<{ id: string; type: 'income' | 'expense' }[]> => {
+    const response = await api.get('/transactions/ids', { params: filters });
+    return response.data;
+  },
+
   getAll: async (filters?: TransactionFilters): Promise<Transaction[]> => {
     const response = await api.get<Transaction[]>('/transactions', { params: filters });
     return response.data;

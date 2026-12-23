@@ -8,6 +8,7 @@ import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { AccountForm } from '../components/accounts/AccountForm';
 import { cleanTitle, formatOperationDate } from '../utils/format';
+import { alertDialog, confirmDialog } from '../store/dialogStore';
 
 export const AccountDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -43,7 +44,7 @@ export const AccountDetail: React.FC = () => {
       setIsEditModalOpen(false);
     } catch (error: any) {
       console.error('Failed to update account:', error);
-      alert(
+      alertDialog(
         error.response?.data?.message === 'Cannot change currency of an account with operations'
           ? 'Нельзя сменить валюту счёта, на котором уже есть операции или переводы. Создайте новый счёт в нужной валюте.'
           : 'Не удалось сохранить изменения счёта. Попробуйте ещё раз.'
@@ -54,13 +55,13 @@ export const AccountDetail: React.FC = () => {
   };
 
   const handleDelete = async () => {
-    if (!confirm('Вы уверены, что хотите удалить этот счёт?')) return;
+    if (!await confirmDialog('Вы уверены, что хотите удалить этот счёт?')) return;
 
     try {
       setIsDeleting(true);
       const archived = await deleteAccount(id!);
       if (archived) {
-        alert('У этого счёта есть операции, поэтому он не удалён, а архивирован — история сохранена, но счёт больше не активен.');
+        alertDialog('У этого счёта есть операции, поэтому он не удалён, а архивирован — история сохранена, но счёт больше не активен.');
       }
       navigate('/accounts');
     } catch (error) {

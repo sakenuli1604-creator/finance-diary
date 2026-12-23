@@ -278,6 +278,9 @@ export const Analytics: React.FC = () => {
               <ArrowLeft size={24} />
             </button>
             <h1 className="text-2xl font-bold text-primary">Аналитика</h1>
+            <button onClick={() => navigate('/report')} className="ml-auto text-sm font-medium text-blue-600">
+              Отчёт PDF
+            </button>
           </div>
 
           {/* Period Selector */}

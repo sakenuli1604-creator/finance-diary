@@ -13,6 +13,8 @@ if (!JWT_SECRET) {
 export interface JwtPayload {
   userId: string;
   email: string;
+  // версия входа: не совпадает с User.tokenVersion — токен отозван (сменили пароль)
+  tv?: number;
 }
 
 export const generateToken = (payload: JwtPayload): string => {

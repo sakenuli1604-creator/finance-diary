@@ -7,6 +7,7 @@ import { convertAmount } from '../utils/currency';
 
 
 export interface CreateTransactionDTO {
+  clientId?: string;
   accountId: string;
   categoryId: string;
   type: 'income' | 'expense';
@@ -150,6 +151,11 @@ class TransactionService {
           ? [{ category: { name: dir } }, { transactionDate: 'desc' }, { id: 'desc' }]
           : [{ transactionDate: dir }, { id: dir }];
 
+    if (filters.sortBy === 'amount') {
+      const mixed = await this.getAllByConvertedAmount(userId, where, dir, filters);
+      if (mixed) return mixed;
+    }
+
     return prisma.transaction.findMany({
       where,
       include: { account: true, category: true, tags: { include: { tag: true } } },
@@ -157,6 +163,60 @@ class TransactionService {
       skip: filters.offset ?? 0,
       // Без явного лимита отдаём разумный дефолт, а не всю историю целиком
       take: filters.limit ?? 500,
+    });
+  }
+
+  // Сортировка по сумме, когда в выборке несколько валют: 10 $ должны стоять выше 1 000 ₸.
+  // База курсов не знает, поэтому сортируем по пересчитанной сумме сами. Если валюта одна — возвращаем null
+  private async getAllByConvertedAmount(
+    userId: string,
+    where: any,
+    dir: 'asc' | 'desc',
+    filters: TransactionFilters
+  ) {
+    const currencies = await prisma.transaction.groupBy({ by: ['currency'], where });
+    if (currencies.length < 2) return null;
+
+    let rates: Record<string, number> = {};
+    try {
+      rates = (await getExchangeRates()).rates;
+    } catch {
+      return null; // без курса пересчитать нечем — обычная сортировка
+    }
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { primaryCurrency: true } });
+    const target = user?.primaryCurrency || '₸';
+
+    const light: { id: string; amount: unknown; currency: string; transactionDate: Date }[] =
+      await prisma.transaction.findMany({
+        where,
+        select: { id: true, amount: true, currency: true, transactionDate: true },
+      });
+    const sign = dir === 'asc' ? 1 : -1;
+    const sorted = light
+      .map((t) => ({ ...t, value: convertAmount(Number(t.amount), t.currency, target, rates) }))
+      .sort(
+        (a, b) =>
+          sign * (a.value - b.value) ||
+          b.transactionDate.getTime() - a.transactionDate.getTime() ||
+          b.id.localeCompare(a.id)
+      );
+
+    const offset = filters.offset ?? 0;
+    const ids = sorted.slice(offset, offset + (filters.limit ?? 500)).map((t) => t.id);
+    const rows = await prisma.transaction.findMany({
+      where: { id: { in: ids }, userId },
+      include: { account: true, category: true, tags: { include: { tag: true } } },
+    });
+    const byId = new Map(rows.map((r: any) => [r.id, r]));
+    return ids.map((id) => byId.get(id)).filter(Boolean);
+  }
+
+  // id и тип всех операций под фильтрами — для «Выбрать все», даже тех, что ещё не подгружены
+  async getIds(userId: string, filters: TransactionFilters = {}) {
+    return prisma.transaction.findMany({
+      where: this.buildListWhere(userId, filters),
+      select: { id: true, type: true },
+      take: 5000,
     });
   }
 
@@ -218,6 +278,16 @@ class TransactionService {
       throw new Error('type must be income or expense');
     }
 
+    // Повторная отправка той же операции из офлайн-очереди: уже создана — просто возвращаем её
+    const clientId = typeof data.clientId === 'string' && data.clientId ? data.clientId.slice(0, 64) : undefined;
+    if (clientId) {
+      const existing = await prisma.transaction.findFirst({
+        where: { userId, clientId },
+        include: { account: true, category: true, tags: { include: { tag: true } } },
+      });
+      if (existing) return existing;
+    }
+
     const account = await this.assertAccountOwnership(userId, data.accountId);
     await this.assertCategoryOwnership(userId, data.categoryId);
 
@@ -225,6 +295,7 @@ class TransactionService {
       const transaction = await tx.transaction.create({
         data: {
           userId,
+          clientId,
           accountId: data.accountId,
           categoryId: data.categoryId,
           type: data.type,

@@ -34,6 +34,14 @@ class TransactionController {
     }
   }
 
+  async getIds(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      res.json(await transactionService.getIds(req.userId!, parseFilters(req)));
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getTotals(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const totals = await transactionService.getTotals(req.userId!, parseFilters(req));

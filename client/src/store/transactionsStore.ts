@@ -19,13 +19,17 @@ interface TransactionsState {
   fetchTransactions: (filters?: TransactionFilters) => Promise<void>;
   loadMoreTransactions: (filters?: TransactionFilters) => Promise<void>;
   fetchTransaction: (id: string) => Promise<void>;
-  createTransaction: (data: CreateTransactionData) => Promise<Transaction>;
+  // null — сети нет, операция легла в очередь на отправку
+  createTransaction: (data: CreateTransactionData) => Promise<Transaction | null>;
   createSplitTransaction: (data: CreateSplitTransactionData) => Promise<Transaction[]>;
   updateTransaction: (id: string, data: UpdateTransactionData) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
   addRating: (id: string, rating: number) => Promise<void>;
   clearError: () => void;
 }
+
+import { useOutboxStore, newClientId, currentUserId } from './outboxStore';
+import { isNetworkError } from '../utils/offlineCache';
 
 export const useTransactionsStore = create<TransactionsState>((set) => ({
   transactions: [],
@@ -87,15 +91,21 @@ export const useTransactionsStore = create<TransactionsState>((set) => ({
   },
 
   createTransaction: async (data: CreateTransactionData) => {
+    const payload = { ...data, clientId: data.clientId || newClientId() };
     try {
       set({ isLoading: true, error: null });
-      const transaction = await transactionsAPI.create(data);
+      const transaction = await transactionsAPI.create(payload);
       set((state) => ({
         transactions: [transaction, ...state.transactions],
         isLoading: false,
       }));
       return transaction;
     } catch (error: any) {
+      if (isNetworkError(error) && currentUserId()) {
+        useOutboxStore.getState().add(payload);
+        set({ isLoading: false });
+        return null;
+      }
       set({
         error: error.response?.data?.message || 'Failed to create transaction',
         isLoading: false,

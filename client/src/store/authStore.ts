@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { User } from '../types';
 import { authAPI, LoginData, RegisterData } from '../api/auth';
 import { settingsAPI, UpdateProfileData } from '../api/settings';
+import { saveCache, loadCache, clearCache } from '../utils/offlineCache';
 
 interface AuthState {
   user: User | null;
@@ -29,6 +30,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       const response = await authAPI.login(data);
 
       localStorage.setItem('token', response.token);
+      clearCache(); // справочники прошлого пользователя на этом устройстве не нужны
+      saveCache('user', response.user);
       set({ user: response.user, token: response.token, isLoading: false });
     } catch (error: any) {
       set({
@@ -45,6 +48,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       const response = await authAPI.register(data);
 
       localStorage.setItem('token', response.token);
+      clearCache(); // справочники прошлого пользователя на этом устройстве не нужны
+      saveCache('user', response.user);
       set({ user: response.user, token: response.token, isLoading: false });
     } catch (error: any) {
       set({
@@ -57,6 +62,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   logout: () => {
     localStorage.removeItem('token');
+    clearCache();
     set({ user: null, token: null });
   },
 
@@ -69,10 +75,16 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     try {
       const user = await authAPI.getMe();
+      saveCache('user', user);
       set({ user, token });
-    } catch (error) {
-      localStorage.removeItem('token');
-      set({ user: null, token: null });
+    } catch (error: any) {
+      // нет сети или сервер недоступен — это не повод выходить из аккаунта (при 401 выходит перехватчик axios)
+      if (error?.response?.status === 401) {
+        localStorage.removeItem('token');
+        set({ user: null, token: null });
+      } else {
+        set({ user: loadCache<User>('user'), token });
+      }
     }
   },
 

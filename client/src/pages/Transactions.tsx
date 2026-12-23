@@ -32,6 +32,7 @@ import {
   DatePreset,
 } from '../store/transactionFiltersStore';
 import { formatMoney } from '../utils/format';
+import { alertDialog, confirmDialog } from '../store/dialogStore';
 
 // Позиция прокрутки списка: после правки операции возвращаемся туда же, где были
 let savedScrollY = 0;
@@ -84,6 +85,8 @@ export const Transactions: React.FC = () => {
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isBulkWorking, setIsBulkWorking] = useState(false);
+  // заполняется кнопкой «Выбрать все»: типы и тех операций, которые ещё не подгружены в список
+  const [allMatching, setAllMatching] = useState<{ id: string; type: 'income' | 'expense' }[]>([]);
 
   const activeAdvancedFiltersCount = [categoryId, amountMin, amountMax, datePreset].filter(
     Boolean
@@ -110,6 +113,12 @@ export const Transactions: React.FC = () => {
       sortDir,
     };
   }, [filter, f.search, categoryId, amountMin, amountMax, datePreset, dateFrom, dateTo, sortBy, sortDir]);
+
+  // сменили фильтры — прежний выбор больше не соответствует тому, что на экране
+  useEffect(() => {
+    setSelectedIds(new Set());
+    setAllMatching([]);
+  }, [queryFilters]);
 
   const loadTransactions = useCallback(() => {
     transactionsAPI
@@ -212,6 +221,7 @@ export const Transactions: React.FC = () => {
   const exitSelectMode = () => {
     setSelectMode(false);
     setSelectedIds(new Set());
+    setAllMatching([]);
   };
 
   const toggleSelected = (id: string) =>
@@ -227,7 +237,23 @@ export const Transactions: React.FC = () => {
     setSelectedIds(new Set([id]));
   };
 
-  const selectedTxs = filteredTransactions.filter((t) => selectedIds.has(t.id));
+  const knownById = new Map<string, { id: string; type: string }>();
+  allMatching.forEach((t) => knownById.set(t.id, t));
+  filteredTransactions.forEach((t) => knownById.set(t.id, t));
+  const selectedTxs = Array.from(selectedIds)
+    .map((id) => knownById.get(id))
+    .filter((t): t is { id: string; type: string } => !!t);
+
+  const selectAll = async () => {
+    try {
+      const all = await transactionsAPI.getIds(queryFilters);
+      setAllMatching(all);
+      setSelectedIds(new Set(all.map((t) => t.id)));
+    } catch (err) {
+      console.error('Select all failed:', err);
+      alertDialog('Не удалось выбрать все операции. Проверьте соединение и попробуйте ещё раз.');
+    }
+  };
   const selectedTypes = new Set(selectedTxs.map((t) => t.type));
   const singleSelectedType = selectedTypes.size === 1 ? Array.from(selectedTypes)[0] : null;
 
@@ -242,7 +268,7 @@ export const Transactions: React.FC = () => {
       exitSelectMode();
     } catch (err) {
       console.error('Bulk category change failed:', err);
-      alert('Не удалось изменить категорию у части операций. Обновите список и попробуйте ещё раз.');
+      alertDialog('Не удалось изменить категорию у части операций. Обновите список и попробуйте ещё раз.');
       await loadTransactions();
     } finally {
       setIsBulkWorking(false);
@@ -251,7 +277,7 @@ export const Transactions: React.FC = () => {
 
   const bulkDelete = async () => {
     if (selectedTxs.length === 0) return;
-    if (!confirm(`Удалить операций: ${selectedTxs.length}? Их можно будет восстановить из корзины.`)) return;
+    if (!await confirmDialog(`Удалить операций: ${selectedTxs.length}? Их можно будет восстановить из корзины.`)) return;
     try {
       setIsBulkWorking(true);
       for (const t of selectedTxs) {
@@ -261,7 +287,7 @@ export const Transactions: React.FC = () => {
       exitSelectMode();
     } catch (err) {
       console.error('Bulk delete failed:', err);
-      alert('Не удалось удалить часть операций. Обновите список и попробуйте ещё раз.');
+      alertDialog('Не удалось удалить часть операций. Обновите список и попробуйте ещё раз.');
       await loadTransactions();
     } finally {
       setIsBulkWorking(false);
@@ -683,7 +709,7 @@ export const Transactions: React.FC = () => {
               <div className="flex gap-3">
                 <button
                   className="text-blue-600"
-                  onClick={() => setSelectedIds(new Set(filteredTransactions.map((t) => t.id)))}
+                  onClick={selectAll}
                 >
                   Выбрать все
                 </button>

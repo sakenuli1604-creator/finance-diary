@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Category } from '../types';
 import { categoriesAPI, CreateCategoryData } from '../api/categories';
+import { saveCache, loadCache, isNetworkError } from '../utils/offlineCache';
 
 interface CategoriesState {
   categories: Category[];
@@ -23,8 +24,18 @@ export const useCategoriesStore = create<CategoriesState>((set) => ({
     try {
       set({ isLoading: true, error: null });
       const categories = await categoriesAPI.getAll(type);
+      // выборка по одному типу обновляет в копии только его, второй тип остаётся
+      saveCache(
+        'categories',
+        type ? [...(loadCache<Category[]>('categories') || []).filter((c) => c.type !== type), ...categories] : categories
+      );
       set({ categories, isLoading: false });
     } catch (error: any) {
+      const cached = isNetworkError(error) ? loadCache<Category[]>('categories') : null;
+      if (cached) {
+        set({ categories: type ? cached.filter((c) => c.type === type) : cached, isLoading: false });
+        return;
+      }
       set({
         error: error.response?.data?.message || 'Failed to fetch categories',
         isLoading: false,

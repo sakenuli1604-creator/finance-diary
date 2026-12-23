@@ -9,6 +9,7 @@ import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { GoalForm } from '../components/goals/GoalForm';
 import { formatMoney } from '../utils/format';
+import { confirmDialog } from '../store/dialogStore';
 
 export const GoalDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -51,7 +52,7 @@ export const GoalDetail: React.FC = () => {
   }, [accounts, selectedGoal]);
 
   const handleDelete = async () => {
-    if (!confirm('Вы уверены, что хотите удалить эту цель?')) return;
+    if (!await confirmDialog('Вы уверены, что хотите удалить эту цель?')) return;
 
     try {
       setIsDeleting(true);
@@ -117,7 +118,7 @@ export const GoalDetail: React.FC = () => {
   };
 
   const handleRemoveItem = async (itemId: string) => {
-    if (!confirm('Удалить этот пункт цели? Накопленное на него спишется из общей суммы.')) return;
+    if (!await confirmDialog('Удалить этот пункт цели? Накопленное на него спишется из общей суммы.')) return;
     try {
       await removeGoalItem(id!, itemId);
     } catch (error) {

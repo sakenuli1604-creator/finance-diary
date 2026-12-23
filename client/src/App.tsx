@@ -14,6 +14,7 @@ import { TransactionDetail } from './pages/TransactionDetail';
 import { Goals } from './pages/Goals';
 import { GoalDetail } from './pages/GoalDetail';
 import { Analytics } from './pages/Analytics';
+import { Report } from './pages/Report';
 import { Categories } from './pages/Categories';
 import { Settings } from './pages/Settings';
 import { Trash } from './pages/Trash';
@@ -31,6 +32,8 @@ import { BottomNav } from './components/layout/BottomNav';
 import { InstallPWA } from './components/InstallPWA';
 import { TimezoneSync } from './components/TimezoneSync';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { DialogHost } from './components/ui/DialogHost';
+import { OutboxBanner } from './components/OutboxBanner';
 
 function AppContent() {
   const location = useLocation();
@@ -41,6 +44,8 @@ function AppContent() {
   return (
     <>
       <TimezoneSync />
+      <DialogHost />
+      <OutboxBanner />
       <ErrorBoundary resetKey={location.pathname}>
       <Routes>
         <Route path="/login" element={<Login />} />
@@ -134,6 +139,15 @@ function AppContent() {
           element={
             <ProtectedRoute>
               <Analytics />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/report"
+          element={
+            <ProtectedRoute>
+              <Report />
             </ProtectedRoute>
           }
         />

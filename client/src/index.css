@@ -187,3 +187,37 @@ input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Печать отчёта (PDF): всегда светлая тема, без меню и кнопок */
+.print-only {
+  display: none;
+}
+
+@media print {
+  :root,
+  .dark {
+    --color-bg: 255 255 255;
+    --color-surface: 255 255 255;
+    --color-muted: 243 244 246;
+    --color-muted-strong: 229 231 235;
+    --color-text-primary: 17 24 39;
+    --color-text-secondary: 75 85 99;
+    --color-border: 209 213 219;
+    --color-income: 22 163 74;
+    --color-expense: 220 38 38;
+  }
+
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .report-block tr {
+    break-inside: avoid;
+  }
+}
+

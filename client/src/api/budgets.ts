@@ -3,12 +3,14 @@ import { Budget } from '../types';
 
 export interface CreateBudgetData {
   categoryId?: string;
+  rollover?: boolean;
   name: string;
   amount: number;
   period: 'daily' | 'weekly' | 'monthly' | 'yearly';
 }
 
 export interface UpdateBudgetData {
+  rollover?: boolean;
   name?: string;
   amount?: number;
   period?: 'daily' | 'weekly' | 'monthly' | 'yearly';

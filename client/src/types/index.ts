@@ -63,6 +63,9 @@ export interface Budget {
   percentage?: number;
   remaining?: number;
   isOverBudget?: boolean;
+  rollover?: boolean;
+  carried?: number; // перенесённый остаток прошлого периода
+  limit?: number; // лимит с учётом переноса
 }
 
 export interface Tag {
