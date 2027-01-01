@@ -26,6 +26,14 @@ const norm = (s) => s.replace(/\s/g, ' '); // у ru-RU разделитель р
     assert.strictEqual(F.countDays(21), '21 день');
   });
   await check('formatPercent: запятая как в суммах', () => assert.strictEqual(F.formatPercent(46.2), '46,2%'));
+  await check('distributePercentages: доли всегда суммируются в 100', () => {
+    assert.deepStrictEqual(F.distributePercentages([1, 1, 1], 0), [34, 33, 33]);
+    assert.deepStrictEqual(F.distributePercentages([1, 2, 3], 0), [17, 33, 50]);
+    assert.deepStrictEqual(F.distributePercentages([50, 30, 20], 0), [50, 30, 20]);
+    assert.strictEqual(Math.round(F.distributePercentages([1, 1, 1], 1).reduce((s, v) => s + v, 0) * 10) / 10, 100);
+    assert.deepStrictEqual(F.distributePercentages([0, 0], 0), [0, 0]);
+    assert.strictEqual(F.formatPercent(38, 0), '38%');
+  });
   await check('cleanTitle: убирает сумму в начале, пустой остаток не трогает', () => {
     assert.strictEqual(F.cleanTitle('- 780,00 ₸ Перевод Анар Б.'), 'Перевод Анар Б.');
     assert.strictEqual(F.cleanTitle('+ 1 000,00 ₸ Пополнение Данияр С.'), 'Пополнение Данияр С.');

@@ -156,8 +156,8 @@ export const AddTransaction: React.FC = () => {
             setApplied(null);
           }}
           options={[
-            { value: 'expense', label: 'Расход', activeClass: 'bg-expense text-white' },
-            { value: 'income', label: 'Доход', activeClass: 'bg-income text-white' },
+            { value: 'expense', label: 'Расход', activeClass: 'bg-red-700 text-white' },
+            { value: 'income', label: 'Доход', activeClass: 'bg-emerald-700 text-white' },
           ]}
         />
 

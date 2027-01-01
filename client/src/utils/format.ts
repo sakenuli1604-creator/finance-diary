@@ -30,6 +30,26 @@ export const countDays = (n: number): string =>
 export const formatPercent = (value: number, digits = 1): string =>
   `${value.toFixed(digits).replace('.', ',')}%`;
 
+// Доли (в процентах), округлённые так, чтобы их сумма была ровно 100 —
+// иначе 38% + 8% + ... после округления может дать 101%.
+export const distributePercentages = (values: number[], digits = 1): number[] => {
+  const safe = values.map((v) => (Number.isFinite(v) && v > 0 ? Number(v) : 0));
+  const total = safe.reduce((sum, v) => sum + v, 0);
+  if (total <= 0) return values.map(() => 0);
+
+  const factor = 10 ** digits;
+  const scaled = safe.map((v) => (v / total) * 100 * factor);
+  const result = scaled.map(Math.floor);
+  let remainder = Math.round(100 * factor) - result.reduce((sum, v) => sum + v, 0);
+  const order = scaled
+    .map((v, i) => ({ i, frac: v - Math.floor(v) }))
+    .sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (let k = 0; k < remainder && order.length > 0; k++) {
+    result[order[k % order.length].i] += 1;
+  }
+  return result.map((v) => v / factor);
+};
+
 // В части старых операций название начинается с суммы банковской строки ("- 780,00 ₸ Перевод Анар Б.").
 // Для отображения убираем этот префикс; если после него ничего нет — оставляем как есть.
 const AMOUNT_PREFIX = /^\s*[+\-−–]\s*\d[\d\s\u00A0]*(?:[.,]\d+)?\s*(?:₸|₽|₴|\$|€)\s*/;

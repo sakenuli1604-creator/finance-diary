@@ -104,7 +104,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         <label className="block text-sm font-medium text-secondary mb-2">
           Сумма
         </label>
-        <div className="flex items-baseline justify-center gap-2">
+        <div className="flex items-baseline justify-center gap-2 mx-auto max-w-xs px-2 border-b-2 border-line focus-within:border-blue-500">
           <input
             type="number"
             step="0.01"
@@ -113,7 +113,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             onChange={(e) =>
               setFormData({ ...formData, amount: parseFloat(e.target.value) || 0 })
             }
-            className="w-56 max-w-[70%] text-4xl font-bold text-right py-4 border-b-2 border-line focus:border-blue-500 outline-none bg-transparent text-primary"
+            className="flex-1 min-w-0 text-4xl font-bold text-right py-4 outline-none bg-transparent text-primary"
             required
             autoFocus
           />

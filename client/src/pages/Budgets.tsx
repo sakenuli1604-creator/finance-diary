@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, TrendingUp } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, TrendingUp } from 'lucide-react';
 import { useBudgetsStore } from '../store/budgetsStore';
 import { useCategoriesStore } from '../store/categoriesStore';
 import { Card } from '../components/ui/Card';
@@ -10,6 +10,7 @@ import { Input } from '../components/ui/Input';
 import { formatMoney } from '../utils/format';
 import { alertDialog, confirmDialog } from '../store/dialogStore';
 import { budgetsAPI } from '../api/budgets';
+import { Budget } from '../types';
 
 const PERIOD_LABELS: Record<string, string> = {
   daily: 'День',
@@ -25,6 +26,8 @@ export const Budgets: React.FC = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formError, setFormError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     amount: 0,
@@ -40,21 +43,64 @@ export const Budgets: React.FC = () => {
 
   const formatAmount = formatMoney;
 
+  const openCreate = () => {
+    setEditingId(null);
+    setFormError('');
+    setFormData({ name: '', amount: 0, period: 'monthly', categoryId: '', rollover: false });
+    setIsModalOpen(true);
+  };
+
+  const openEdit = (b: Budget) => {
+    setEditingId(b.id);
+    setFormError('');
+    setFormData({
+      name: b.name,
+      amount: Number(b.amount),
+      period: b.period,
+      categoryId: b.categoryId || '',
+      rollover: !!b.rollover,
+    });
+    setIsModalOpen(true);
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    const amount = Number(formData.amount);
+    if (!formData.name.trim()) {
+      setFormError('Укажите название бюджета');
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setFormError('Сумма должна быть больше 0');
+      return;
+    }
+    setFormError('');
     try {
       setIsCreating(true);
-      await createBudget({
-        name: formData.name,
-        amount: formData.amount,
-        period: formData.period,
-        categoryId: formData.categoryId || undefined,
-        rollover: formData.rollover,
-      });
+      if (editingId) {
+        await budgetsAPI.update(editingId, {
+          name: formData.name.trim(),
+          amount,
+          period: formData.period,
+          categoryId: formData.categoryId || null,
+          rollover: formData.rollover,
+        });
+        await fetchBudgets();
+      } else {
+        await createBudget({
+          name: formData.name.trim(),
+          amount,
+          period: formData.period,
+          categoryId: formData.categoryId || undefined,
+          rollover: formData.rollover,
+        });
+      }
       setIsModalOpen(false);
+      setEditingId(null);
       setFormData({ name: '', amount: 0, period: 'monthly', categoryId: '', rollover: false });
-    } catch (error) {
-      console.error('Failed to create budget:', error);
+    } catch (error: any) {
+      console.error('Failed to save budget:', error);
+      setFormError(error?.response?.data?.message || 'Не удалось сохранить бюджет');
     } finally {
       setIsCreating(false);
     }
@@ -93,7 +139,7 @@ export const Budgets: React.FC = () => {
             <h1 className="text-2xl font-bold text-primary flex-1">Бюджеты</h1>
             {budgets.length > 0 && (
               <button
-                onClick={() => setIsModalOpen(true)}
+                onClick={openCreate}
                 className="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700"
                 title="Создать бюджет"
               >
@@ -116,7 +162,7 @@ export const Budgets: React.FC = () => {
               Задайте лимит на категорию или на всё сразу — покажем, сколько осталось, и предупредим,
               если вы близки к перерасходу.
             </p>
-            <Button onClick={() => setIsModalOpen(true)}>Создать первый бюджет</Button>
+            <Button onClick={openCreate}>Создать первый бюджет</Button>
           </Card>
         ) : (
           <div className="space-y-3">
@@ -126,7 +172,7 @@ export const Budgets: React.FC = () => {
                   <div>
                     <h3 className="font-semibold text-primary">{b.name}</h3>
                     <p className="text-sm text-secondary">
-                      {b.category?.name || 'Общий'} • {PERIOD_LABELS[b.period]}
+                      {b.category?.name || 'Общий'} · {PERIOD_LABELS[b.period]}
                     </p>
                   </div>
                   <div className="text-right">
@@ -161,9 +207,18 @@ export const Budgets: React.FC = () => {
                   <span className="text-secondary">
                     Осталось: {formatAmount(b.remaining || 0)} {b.currency}
                   </span>
-                  <button onClick={() => handleDelete(b.id)} className="text-expense hover:opacity-80">
-                    Удалить
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => openEdit(b)}
+                      className="flex items-center gap-1 text-blue-600 hover:text-blue-700"
+                    >
+                      <Pencil size={13} />
+                      Изменить
+                    </button>
+                    <button onClick={() => handleDelete(b.id)} className="text-expense hover:opacity-80">
+                      Удалить
+                    </button>
+                  </div>
                 </div>
 
                 <label className="flex items-center gap-2 mt-3 text-xs text-secondary cursor-pointer">
@@ -193,7 +248,11 @@ export const Budgets: React.FC = () => {
         )}
       </div>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Новый бюджет">
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={editingId ? 'Редактировать бюджет' : 'Новый бюджет'}
+      >
         <form onSubmit={handleCreate} className="space-y-4">
           <Input
             label="Название"
@@ -207,9 +266,13 @@ export const Budgets: React.FC = () => {
             label="Сумма"
             type="number"
             step="0.01"
+            min="0.01"
             placeholder="0"
             value={formData.amount || ''}
-            onChange={(e) => setFormData({ ...formData, amount: parseFloat(e.target.value) || 0 })}
+            onChange={(e) => {
+              setFormError('');
+              setFormData({ ...formData, amount: parseFloat(e.target.value) || 0 });
+            }}
             required
           />
 
@@ -262,8 +325,10 @@ export const Budgets: React.FC = () => {
             </span>
           </label>
 
+          {formError && <p className="text-expense text-sm">{formError}</p>}
+
           <Button type="submit" fullWidth isLoading={isCreating}>
-            Создать
+            {editingId ? 'Сохранить' : 'Создать'}
           </Button>
         </form>
       </Modal>

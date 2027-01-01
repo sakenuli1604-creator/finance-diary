@@ -40,7 +40,7 @@ export const NotificationsCard: React.FC = () => {
 
   return (
     <div className="bg-surface rounded-xl shadow-sm border border-line p-6 space-y-2">
-      <h2 className="font-semibold text-primary">Уведомления о бюджетах</h2>
+      <h2 className="block text-sm font-medium text-secondary">Уведомления о бюджетах</h2>
       <p className="text-sm text-secondary">
         {!supported
           ? 'Этот браузер не поддерживает уведомления. На iPhone сначала добавьте приложение на экран «Домой».'

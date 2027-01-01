@@ -19,6 +19,7 @@ export interface CreateBudgetDTO {
 }
 
 export interface UpdateBudgetDTO {
+  categoryId?: string | null;
   rollover?: boolean;
   name?: string;
   amount?: number;
@@ -145,7 +146,7 @@ class BudgetService {
   }
 
   async create(userId: string, data: CreateBudgetDTO) {
-    if (!data.name || !data.amount || data.amount <= 0) {
+    if (!data.name || !Number.isFinite(Number(data.amount)) || Number(data.amount) <= 0) {
       throw new Error('name and a positive amount are required');
     }
 
@@ -180,11 +181,31 @@ class BudgetService {
       throw new Error('Budget not found');
     }
 
+    if (data.amount !== undefined && (!Number.isFinite(Number(data.amount)) || Number(data.amount) <= 0)) {
+      throw new Error('amount must be positive');
+    }
+
+    if (data.categoryId) {
+      const category = await prisma.category.findFirst({
+        where: { id: data.categoryId, OR: [{ userId }, { userId: null }] },
+      });
+      if (!category) {
+        throw new Error('Category not found');
+      }
+    }
+
     // только эти поля: чужой userId и прочее из тела запроса сюда не попадут
-    const { name, amount, period, isActive, rollover } = data;
+    const { name, amount, period, isActive, rollover, categoryId } = data;
     return prisma.budget.update({
       where: { id },
-      data: { name, amount, period, isActive, rollover },
+      data: {
+        name,
+        amount,
+        period,
+        isActive,
+        rollover,
+        ...(categoryId !== undefined ? { categoryId: categoryId || null } : {}),
+      },
       include: { category: true },
     });
   }

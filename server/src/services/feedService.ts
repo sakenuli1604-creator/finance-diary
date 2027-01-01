@@ -1,5 +1,5 @@
 import { prisma } from '../lib/prisma';
-import { dateKeyTz, startOfMonthTz } from '../utils/timezone';
+import { addDaysTz, dateKeyTz, startOfDayTz, startOfMonthTz } from '../utils/timezone';
 import { getUserTimezone } from '../utils/userTimezone';
 import { getExchangeRates } from './exchangeRateService';
 import { convertAmount } from '../utils/currency';
@@ -122,8 +122,17 @@ class FeedService {
   ): Promise<FeedEvent | null> {
     const tz = await getUserTimezone(userId);
     const now = new Date();
+    const dayOfMonth = Number(dateKeyTz(now, tz).slice(8, 10));
+    // В первые дни месяца сравнение с полным прошлым месяцем всегда даёт «-100%» —
+    // показываем вывод только с 3-го дня и сравниваем одинаковое число дней.
+    if (dayOfMonth < 3) return null;
+
     const thisMonthStart = startOfMonthTz(now, tz);
     const lastMonthStart = startOfMonthTz(now, tz, -1);
+    const thisMonthEnd = addDaysTz(startOfDayTz(now, tz), 1, tz);
+    const lastMonthEnd = new Date(
+      Math.min(addDaysTz(lastMonthStart, dayOfMonth, tz).getTime(), thisMonthStart.getTime())
+    );
 
     const [thisMonthTx, lastMonthTx] = await Promise.all([
       prisma.transaction.findMany({
@@ -131,7 +140,7 @@ class FeedService {
           userId,
           type: 'expense',
           isDeleted: false,
-          transactionDate: { gte: thisMonthStart },
+          transactionDate: { gte: thisMonthStart, lt: thisMonthEnd },
         },
       }),
       prisma.transaction.findMany({
@@ -139,7 +148,7 @@ class FeedService {
           userId,
           type: 'expense',
           isDeleted: false,
-          transactionDate: { gte: lastMonthStart, lt: thisMonthStart },
+          transactionDate: { gte: lastMonthStart, lt: lastMonthEnd },
         },
       }),
     ]);

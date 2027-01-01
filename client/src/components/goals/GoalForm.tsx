@@ -10,6 +10,7 @@ import { IconPicker } from '../ui/IconPicker';
 import { StickyActions } from '../ui/StickyActions';
 import { GOAL_ICON_GROUPS } from '../../utils/iconGroups';
 import { alertDialog } from '../../store/dialogStore';
+import { formatMoney } from '../../utils/format';
 
 interface GoalFormProps {
   onSubmit: (data: CreateGoalData) => Promise<void>;
@@ -124,7 +125,7 @@ export const GoalForm: React.FC<GoalFormProps> = ({
                 <input
                   value={item.name}
                   onChange={(e) => updateItem(index, { name: e.target.value })}
-                  placeholder="Например: Монитор"
+                  placeholder={index === 0 ? 'Например: Монитор' : ''}
                   className="flex-1 px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-surface text-primary"
                 />
                 <input
@@ -160,7 +161,9 @@ export const GoalForm: React.FC<GoalFormProps> = ({
 
           <div className="flex items-center justify-between px-1 py-2 mt-2 border-t border-line text-sm">
             <span className="text-secondary">Итого сумма цели</span>
-            <span className="font-bold text-primary">{itemsTotal.toLocaleString('ru-RU')}</span>
+            <span className="font-bold text-primary">
+              {formatMoney(itemsTotal)} {formData.currency}
+            </span>
           </div>
         </div>
       ) : (

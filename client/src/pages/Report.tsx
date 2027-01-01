@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { analyticsAPI, AnalyticsSummary, CategoryAnalytics } from '../api/analytics';
 import { useAuthStore } from '../store/authStore';
 import { Button } from '../components/ui/Button';
-import { cleanTitle, formatMoney } from '../utils/format';
+import { cleanTitle, distributePercentages, formatMoney, formatPercent } from '../utils/format';
 import { saveReportPdf, ReportBlock } from '../utils/reportPdf';
 import { alertDialog } from '../store/dialogStore';
 
@@ -13,6 +13,14 @@ interface ReportData {
   categories: CategoryAnalytics[];
   top: any[];
 }
+
+// При равных суммах порядок всегда один и тот же: сверху более свежая операция
+const sortTopExpenses = (items: any[]) =>
+  [...items].sort(
+    (a, b) =>
+      Number(b.amount) - Number(a.amount) ||
+      new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime()
+  );
 
 // Месячный отчёт. PDF приложение собирает само (utils/reportPdf): работает и там, где печать недоступна
 export const Report: React.FC = () => {
@@ -26,7 +34,12 @@ export const Report: React.FC = () => {
   const now = new Date();
   const from = new Date(now.getFullYear(), now.getMonth() + offset, 1);
   const to = new Date(now.getFullYear(), now.getMonth() + offset + 1, 1, 0, 0, 0, -1);
-  const monthTitle = from.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+  const monthTitle = (() => {
+    const label = from
+      .toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })
+      .replace(/\s?г\.$/, '');
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  })();
 
   useEffect(() => {
     let cancelled = false;
@@ -40,7 +53,7 @@ export const Report: React.FC = () => {
       analyticsAPI.getTopExpenses(f, t, 10),
     ])
       .then(([summary, categories, top]) => {
-        if (!cancelled) setData({ summary, categories, top });
+        if (!cancelled) setData({ summary, categories, top: sortTopExpenses(top) });
       })
       .catch(() => {
         if (!cancelled) setError('Не удалось загрузить отчёт. Проверьте соединение.');
@@ -61,6 +74,15 @@ export const Report: React.FC = () => {
   }, [monthTitle]);
 
   const money = (value: number) => `${formatMoney(value)} ${currency}`;
+
+  const categoriesWithPercentages = (type: 'expense' | 'income') => {
+    const rows = (data?.categories || [])
+      .filter((c) => c.type === type)
+      .sort((a, b) => b.total - a.total || a.categoryName.localeCompare(b.categoryName, 'ru'));
+    const percents = distributePercentages(rows.map((c) => Number(c.total)), 0);
+    return rows.map((c, i) => ({ ...c, percentage: percents[i] }));
+  };
+
   const savePdf = async () => {
     if (!data) return;
     setSaving(true);
@@ -74,13 +96,13 @@ export const Report: React.FC = () => {
       ['expense', 'Расходы по категориям'],
       ['income', 'Доходы по категориям'],
     ]) {
-      const rows = data.categories.filter((c) => c.type === type).sort((a, b) => b.total - a.total);
+      const rows = categoriesWithPercentages(type);
       if (rows.length === 0) continue;
       blocks.push({ type: 'heading', text: title });
       rows.forEach((c) =>
         blocks.push({
           type: 'row',
-          cells: [`${c.categoryIcon || ''} ${c.categoryName}`.trim(), `${c.count}×`, `${Math.round(c.percentage)}%`, money(c.total)],
+          cells: [`${c.categoryIcon || ''} ${c.categoryName}`.trim(), `${c.count}×`, formatPercent(c.percentage, 0), money(c.total)],
         })
       );
     }
@@ -108,7 +130,7 @@ export const Report: React.FC = () => {
   };
 
   const section = (type: 'expense' | 'income', title: string) => {
-    const rows = (data?.categories || []).filter((c) => c.type === type).sort((a, b) => b.total - a.total);
+    const rows = categoriesWithPercentages(type);
     if (rows.length === 0) return null;
     return (
       <section className="report-block">
@@ -120,9 +142,9 @@ export const Report: React.FC = () => {
                 <td className="py-1.5 text-primary">
                   {c.categoryIcon} {c.categoryName}
                 </td>
-                <td className="py-1.5 text-right text-secondary">{c.count}×</td>
-                <td className="py-1.5 text-right text-secondary">{Math.round(c.percentage)}%</td>
-                <td className="py-1.5 text-right text-primary whitespace-nowrap pl-3">{money(c.total)}</td>
+                <td className="py-1.5 pl-3 text-right text-secondary whitespace-nowrap tabular-nums">{c.count}×</td>
+                <td className="py-1.5 pl-3 text-right text-secondary whitespace-nowrap tabular-nums">{formatPercent(c.percentage, 0)}</td>
+                <td className="py-1.5 text-right text-primary whitespace-nowrap tabular-nums pl-3">{money(c.total)}</td>
               </tr>
             ))}
           </tbody>
@@ -147,7 +169,7 @@ export const Report: React.FC = () => {
           <button onClick={() => setOffset(offset - 1)} className="p-2 text-secondary" aria-label="Предыдущий месяц">
             <ChevronLeft size={22} />
           </button>
-          <span className="font-medium text-primary capitalize">{monthTitle}</span>
+          <span className="font-medium text-primary">{monthTitle}</span>
           <button
             onClick={() => setOffset(offset + 1)}
             disabled={offset >= 0}
@@ -170,7 +192,7 @@ export const Report: React.FC = () => {
               {[
                 ['Доходы', data.summary.totalIncome, 'text-income'],
                 ['Расходы', data.summary.totalExpense, 'text-expense'],
-                ['Разница', data.summary.savings, 'text-primary'],
+                ['Разница', data.summary.savings, data.summary.savings >= 0 ? 'text-income' : 'text-expense'],
               ].map(([label, value, color]) => (
                 <div key={label as string} className="border border-line rounded-lg p-2">
                   <p className="text-xs text-secondary">{label}</p>

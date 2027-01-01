@@ -20,8 +20,8 @@ export const Button: React.FC<ButtonProps> = ({
   const variants = {
     primary: 'bg-blue-600 text-white hover:bg-blue-700',
     secondary: 'bg-muted-strong text-primary hover:opacity-80',
-    danger: 'bg-expense text-white hover:opacity-90',
-    income: 'bg-income text-white hover:opacity-90',
+    danger: 'bg-red-700 text-white hover:bg-red-800',
+    income: 'bg-emerald-700 text-white hover:bg-emerald-800',
   };
 
   // Недоступная кнопка: основная становится нейтрально-серой (читается чётко и в светлой, и в тёмной теме),

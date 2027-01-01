@@ -326,9 +326,11 @@ class AnalyticsService {
         account: true,
         tags: { include: { tag: true } },
       },
-      orderBy: {
-        amount: 'desc',
-      },
+      orderBy: [
+        { amount: 'desc' },
+        { transactionDate: 'desc' },
+        { id: 'desc' },
+      ],
       // берём с запасом, чтобы после фильтрации проектных остался нужный limit
       take: excludeTagIds.length > 0 ? limit * 3 + 10 : limit,
     });

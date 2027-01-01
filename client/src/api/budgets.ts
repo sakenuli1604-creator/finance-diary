@@ -10,6 +10,7 @@ export interface CreateBudgetData {
 }
 
 export interface UpdateBudgetData {
+  categoryId?: string | null;
   rollover?: boolean;
   name?: string;
   amount?: number;

@@ -34,13 +34,17 @@ class BudgetController {
   async create(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const { categoryId, name, amount, period, rollover } = req.body;
-      if (!name || !amount || !period) {
+      if (!name || amount === undefined || amount === null || !period) {
         return res.status(400).json({ message: 'name, amount and period are required' });
+      }
+      const parsedAmount = Number(amount);
+      if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+        return res.status(400).json({ message: 'amount must be positive' });
       }
       const budget = await budgetService.create(req.userId!, {
         categoryId: categoryId || undefined,
         name,
-        amount: parseFloat(amount),
+        amount: parsedAmount,
         period,
         rollover: rollover === true,
       });
@@ -53,7 +57,13 @@ class BudgetController {
   async update(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const data = { ...req.body };
-      if (data.amount !== undefined) data.amount = parseFloat(data.amount);
+      if (data.amount !== undefined) {
+        const parsedAmount = Number(data.amount);
+        if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+          return res.status(400).json({ message: 'amount must be positive' });
+        }
+        data.amount = parsedAmount;
+      }
 
       const budget = await budgetService.update(req.userId!, req.params.id, data);
       res.json(budget);

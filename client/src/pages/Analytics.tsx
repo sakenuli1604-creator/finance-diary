@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { analyticsAPI, ProjectAnalytics } from '../api/analytics';
 import { useTransactionFiltersStore } from '../store/transactionFiltersStore';
-import { countOperations, formatPercent, cleanTitle } from '../utils/format';
+import { countOperations, distributePercentages, formatMoney, formatPercent, cleanTitle } from '../utils/format';
 import { useAuthStore } from '../store/authStore';
 import { useCategoriesStore } from '../store/categoriesStore';
 import { Segmented } from '../components/ui/Segmented';
@@ -150,7 +150,14 @@ export const Analytics: React.FC = () => {
     analyticsAPI
       .getTopExpenses(bounds.from.toISOString(), bounds.to.toISOString(), 5, excludeTagIds, categoryView)
       .then((data) => {
-        if (id === topId.current) setTopExpenses(data);
+        if (id !== topId.current) return;
+        setTopExpenses(
+          [...data].sort(
+            (a, b) =>
+              Number(b.amount) - Number(a.amount) ||
+              new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime()
+          )
+        );
       })
       .catch((error) => console.error('Failed to load top list:', error));
   }, [period, offset, excludeTagIds, categoryView]);
@@ -237,11 +244,7 @@ export const Analytics: React.FC = () => {
     }
   };
 
-  const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat('ru-RU', {
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
+  const formatAmount = formatMoney;
 
   const COLORS = [
     '#3B82F6',
@@ -400,7 +403,7 @@ export const Analytics: React.FC = () => {
             <p className="text-sm text-secondary mb-2">Разница за период</p>
             <p
               className={`text-xl sm:text-2xl font-bold whitespace-nowrap ${
-                (summary?.savings || 0) >= 0 ? 'text-blue-600' : 'text-orange-600'
+                (summary?.savings || 0) >= 0 ? 'text-income' : 'text-expense'
               }`}
             >
               {(summary?.savings || 0) >= 0 ? '+' : ''}
@@ -467,6 +470,7 @@ export const Analytics: React.FC = () => {
         {/* Category Breakdown */}
         {byCategory.length > 0 && (() => {
           const viewCategories = byCategory.filter((c) => c.type === categoryView);
+          const viewPercents = distributePercentages(viewCategories.map((c) => Number(c.total)));
           const colorFor = (c: any, index: number) => c.categoryColor || COLORS[index % COLORS.length];
           return (
             <Card className="p-6">
@@ -554,14 +558,14 @@ export const Analytics: React.FC = () => {
                           <p className="font-semibold text-primary">
                             {formatAmount(category.total)} {primaryCurrency}
                           </p>
-                          <p className="text-xs text-secondary">{formatPercent(category.percentage)}</p>
+                          <p className="text-xs text-secondary">{formatPercent(viewPercents[index])}</p>
                         </div>
                         </div>
                         <div className="mt-2 h-1.5 rounded-full bg-line overflow-hidden">
                           <div
                             className="h-full rounded-full"
                             style={{
-                              width: `${Math.max(2, Math.min(100, category.percentage))}%`,
+                              width: `${Math.max(2, Math.min(100, viewPercents[index]))}%`,
                               backgroundColor: colorFor(category, index),
                             }}
                           />
