@@ -95,7 +95,7 @@ export const Report: React.FC = () => {
     for (const [type, title] of [
       ['expense', 'Расходы по категориям'],
       ['income', 'Доходы по категориям'],
-    ]) {
+    ] as const) {
       const rows = categoriesWithPercentages(type);
       if (rows.length === 0) continue;
       blocks.push({ type: 'heading', text: title });
