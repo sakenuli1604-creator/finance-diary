@@ -83,3 +83,17 @@ export function startOfYearTz(date: Date, tz: string, yearOffset = 0): Date {
   const { y } = getParts(date, tz);
   return zonedMidnight(y + yearOffset, 1, 1, tz);
 }
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+// Ключ календарного дня (YYYY-MM-DD) в поясе пользователя — для группировки по дням
+export function dateKeyTz(date: Date, tz: string): string {
+  const { y, m, d } = getParts(date, tz);
+  return `${y}-${pad2(m)}-${pad2(d)}`;
+}
+
+// Ключ календарного месяца (YYYY-MM) в поясе пользователя — для группировки по месяцам
+export function monthKeyTz(date: Date, tz: string): string {
+  const { y, m } = getParts(date, tz);
+  return `${y}-${pad2(m)}`;
+}

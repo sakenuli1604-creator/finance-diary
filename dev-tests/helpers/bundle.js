@@ -13,6 +13,13 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const stubs = [
   [/lib\/prisma$/, 'module.exports = { get prisma() { return global.__prisma; } };'],
   [/exchangeRateService$/, 'module.exports = { getExchangeRates: async () => ({ rates: {} }) };'],
+  [/^web-push$/, 'module.exports = { setVapidDetails() {}, sendNotification: async () => ({}) };'],
+  [/^jsonwebtoken$/, `const encode = (p) => Buffer.from(JSON.stringify(p)).toString('base64url');
+    module.exports = {
+      sign: (payload) => 'h.' + encode(payload) + '.s',
+      verify: (token) => JSON.parse(Buffer.from(String(token).split('.')[1] || '', 'base64url').toString()),
+    };`],
+  [/^bcryptjs$/, 'module.exports = { hash: async (v) => "hash:" + v, compare: async (v, h) => h === "hash:" + v };'],
   [/utils\/currency$/, 'module.exports = { convertAmount: (a) => a, SUPPORTED_CURRENCIES: [] };'],
   [/pdfWorkerSetup$/, 'module.exports = { pdfjsLib: {} };'],
   [/^pdfjs-dist/, 'module.exports = {};'],

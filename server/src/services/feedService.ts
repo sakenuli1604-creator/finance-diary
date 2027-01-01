@@ -1,5 +1,5 @@
 import { prisma } from '../lib/prisma';
-import { startOfMonthTz } from '../utils/timezone';
+import { dateKeyTz, startOfMonthTz } from '../utils/timezone';
 import { getUserTimezone } from '../utils/userTimezone';
 import { getExchangeRates } from './exchangeRateService';
 import { convertAmount } from '../utils/currency';
@@ -184,7 +184,7 @@ class FeedService {
 
     const dayTotals: Record<string, number> = {};
     transactions.forEach((t) => {
-      const day = t.transactionDate.toISOString().split('T')[0];
+      const day = dateKeyTz(t.transactionDate, tz);
       dayTotals[day] =
         (dayTotals[day] || 0) + convertAmount(Number(t.amount), t.currency, primaryCurrency, rates);
     });
@@ -195,14 +195,15 @@ class FeedService {
 
     if (topAmount <= avg * 1.5) return null;
 
-    const isToday = topDay === now.toISOString().split('T')[0];
+    const isToday = topDay === dateKeyTz(now, tz);
+    const [topY, topM, topD] = topDay.split('-').map(Number);
     return {
       id: 'expensive-day',
       type: 'expensive_day',
       icon: '💸',
       title: isToday ? 'Сегодня самый дорогой день!' : 'Рекорд расходов за месяц',
       description: `${
-        isToday ? 'Сегодня' : new Date(topDay).toLocaleDateString('ru-RU')
+        isToday ? 'Сегодня' : new Date(topY, topM - 1, topD).toLocaleDateString('ru-RU')
       } потрачено ${formatNum(topAmount)} ${primaryCurrency} — заметно больше обычного.`,
       createdAt: now,
       severity: 'warning',
@@ -218,8 +219,9 @@ class FeedService {
     });
     if (transactions.length === 0) return 0;
 
+    const tz = await getUserTimezone(userId);
     const uniqueDays: string[] = Array.from(
-      new Set(transactions.map((t): string => t.transactionDate.toISOString().split('T')[0]))
+      new Set(transactions.map((t): string => dateKeyTz(t.transactionDate, tz)))
     ).sort((a, b) => (a < b ? 1 : -1));
 
     let streak = 1;

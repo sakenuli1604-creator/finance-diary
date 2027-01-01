@@ -16,7 +16,22 @@ async function bundleOutbox() {
     bundle: true, platform: 'node', outfile, logLevel: 'error',
     plugins: [{ name: 'api-stub', setup(b) {
       b.onResolve({ filter: /api\/(transactions|transfers)$/ }, () => ({ path: 'api', namespace: 'stub' }));
-      b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: `module.exports = {
+      b.onResolve({ filter: /^zustand$/ }, () => ({ path: 'zustand', namespace: 'stub' }));
+      b.onLoad({ filter: /.*/, namespace: 'stub' }, (args) => ({ contents: args.path === 'zustand' ? `
+        const create = (initializer) => {
+          let state;
+          const set = (partial) => {
+            state = { ...state, ...(typeof partial === 'function' ? partial(state) : partial) };
+          };
+          const get = () => state;
+          state = initializer(set, get);
+          const hook = (selector) => (selector ? selector(state) : state);
+          hook.getState = get;
+          hook.setState = set;
+          return hook;
+        };
+        module.exports = { create };
+      ` : `module.exports = {
         transactionsAPI: { create: (d) => global.__send(d), createSplit: (d) => global.__send(d, 'split') },
         transfersAPI: { create: (d) => global.__send(d, 'transfer') },
       };`, loader: 'js' }));

@@ -1,6 +1,15 @@
 import { prisma } from '../lib/prisma';
 import { getExchangeRates } from './exchangeRateService';
 import { convertAmount } from '../utils/currency';
+import {
+  addDaysTz,
+  dateKeyTz,
+  monthKeyTz,
+  startOfDayTz,
+  startOfMonthTz,
+  startOfWeekTz,
+} from '../utils/timezone';
+import { getUserTimezone } from '../utils/userTimezone';
 
 
 // excludeTagIds — конкретные проектные теги, которые пользователь сейчас решил скрыть из "обычной" аналитики
@@ -183,7 +192,8 @@ class AnalyticsService {
     groupBy: 'day' | 'week' | 'month' = 'day',
     excludeTagIds: string[] = []
   ) {
-    const [user, transactionsRaw] = await Promise.all([
+    const [timezone, user, transactionsRaw] = await Promise.all([
+      getUserTimezone(userId),
       prisma.user.findUnique({ where: { id: userId }, select: { primaryCurrency: true } }),
       prisma.transaction.findMany({
         where: {
@@ -221,18 +231,15 @@ class AnalyticsService {
       }
     }
 
-    // Ключ бакета по той же схеме, что и группировка транзакций ниже (недели — с понедельника)
+    // Ключ бакета по той же схеме, что и группировка транзакций ниже (недели — с понедельника).
+    // Все границы считаются в часовом поясе пользователя, а не сервера (на Railway/GitHub Actions это UTC).
     const bucketKey = (date: Date): string => {
       if (groupBy === 'day') {
-        return date.toISOString().split('T')[0];
+        return dateKeyTz(date, timezone);
       } else if (groupBy === 'week') {
-        const weekStart = new Date(date);
-        const dayOfWeek = date.getDay();
-        const diffToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-        weekStart.setDate(date.getDate() - diffToMonday);
-        return weekStart.toISOString().split('T')[0];
+        return dateKeyTz(startOfWeekTz(date, timezone), timezone);
       }
-      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      return monthKeyTz(date, timezone);
     };
 
     // Группируем по датам
@@ -240,18 +247,23 @@ class AnalyticsService {
 
     // Заранее создаём все бакеты периода (даже без операций — будут нулевыми),
     // чтобы график всегда показывал ровные интервалы (напр. 4-5 недель на месяц), а не только те точки, где были траты
-    const bucketDate = new Date(dateFrom);
+    let bucketDate =
+      groupBy === 'day'
+        ? startOfDayTz(dateFrom, timezone)
+        : groupBy === 'week'
+          ? startOfWeekTz(dateFrom, timezone)
+          : startOfMonthTz(dateFrom, timezone);
     while (bucketDate <= dateTo) {
       const key = bucketKey(bucketDate);
       if (!trendMap.has(key)) {
         trendMap.set(key, { date: key, income: 0, expense: 0 });
       }
       if (groupBy === 'day') {
-        bucketDate.setDate(bucketDate.getDate() + 1);
+        bucketDate = addDaysTz(bucketDate, 1, timezone);
       } else if (groupBy === 'week') {
-        bucketDate.setDate(bucketDate.getDate() + 7);
+        bucketDate = addDaysTz(bucketDate, 7, timezone);
       } else {
-        bucketDate.setMonth(bucketDate.getMonth() + 1);
+        bucketDate = startOfMonthTz(bucketDate, timezone, 1);
       }
     }
     // и последний бакет, куда попадает сам dateTo (на случай если шаг его перескочил)
@@ -407,15 +419,18 @@ class AnalyticsService {
       if (dateTo) where.transactionDate.lte = dateTo;
     }
 
-    const expenses = await prisma.transaction.findMany({
-      where,
-    });
+    const [timezone, expenses] = await Promise.all([
+      getUserTimezone(userId),
+      prisma.transaction.findMany({
+        where,
+      }),
+    ]);
 
-    // Группируем по дням
+    // Группируем по дням в часовом поясе пользователя
     const dayMap = new Map();
 
     expenses.forEach((t) => {
-      const dateKey = new Date(t.transactionDate).toISOString().split('T')[0];
+      const dateKey = dateKeyTz(new Date(t.transactionDate), timezone);
 
       if (!dayMap.has(dateKey)) {
         dayMap.set(dateKey, {
