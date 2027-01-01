@@ -5,6 +5,8 @@ import { analyticsAPI, AnalyticsSummary, CategoryAnalytics } from '../api/analyt
 import { useAuthStore } from '../store/authStore';
 import { Button } from '../components/ui/Button';
 import { cleanTitle, formatMoney } from '../utils/format';
+import { saveReportPdf, ReportBlock } from '../utils/reportPdf';
+import { alertDialog } from '../store/dialogStore';
 
 interface ReportData {
   summary: AnalyticsSummary;
@@ -12,13 +14,14 @@ interface ReportData {
   top: any[];
 }
 
-// Месячный отчёт. PDF делает сам браузер (печать → «Сохранить как PDF»): кириллица и эмодзи без доп. библиотек
+// Месячный отчёт. PDF приложение собирает само (utils/reportPdf): работает и там, где печать недоступна
 export const Report: React.FC = () => {
   const navigate = useNavigate();
   const currency = useAuthStore((s) => s.user?.primaryCurrency) || '₸';
   const [offset, setOffset] = useState(0); // 0 — текущий месяц, -1 — прошлый
   const [data, setData] = useState<ReportData | null>(null);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const now = new Date();
   const from = new Date(now.getFullYear(), now.getMonth() + offset, 1);
@@ -58,6 +61,52 @@ export const Report: React.FC = () => {
   }, [monthTitle]);
 
   const money = (value: number) => `${formatMoney(value)} ${currency}`;
+  const savePdf = async () => {
+    if (!data) return;
+    setSaving(true);
+    const blocks: ReportBlock[] = [
+      { type: 'title', text: `Финансовый дневник — ${monthTitle}` },
+      { type: 'row', cells: ['Доходы', money(data.summary.totalIncome)], bold: true },
+      { type: 'row', cells: ['Расходы', money(data.summary.totalExpense)], bold: true },
+      { type: 'row', cells: ['Разница', money(data.summary.savings)], bold: true },
+    ];
+    for (const [type, title] of [
+      ['expense', 'Расходы по категориям'],
+      ['income', 'Доходы по категориям'],
+    ]) {
+      const rows = data.categories.filter((c) => c.type === type).sort((a, b) => b.total - a.total);
+      if (rows.length === 0) continue;
+      blocks.push({ type: 'heading', text: title });
+      rows.forEach((c) =>
+        blocks.push({
+          type: 'row',
+          cells: [`${c.categoryIcon || ''} ${c.categoryName}`.trim(), `${c.count}×`, `${Math.round(c.percentage)}%`, money(c.total)],
+        })
+      );
+    }
+    if (data.top.length > 0) {
+      blocks.push({ type: 'heading', text: 'Крупнейшие расходы' });
+      data.top.forEach((t) =>
+        blocks.push({
+          type: 'row',
+          cells: [
+            `${new Date(t.transactionDate).toLocaleDateString('ru-RU')}  ${cleanTitle(t.title) || t.category?.name || ''}`,
+            `${formatMoney(Number(t.amount))} ${t.currency}`,
+          ],
+        })
+      );
+    }
+    const month = `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}`;
+    try {
+      await saveReportPdf(blocks, `otchet-${month}.pdf`);
+    } catch (err) {
+      console.error('PDF failed:', err);
+      alertDialog('Не удалось создать PDF. Попробуйте ещё раз.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const section = (type: 'expense' | 'income', title: string) => {
     const rows = (data?.categories || []).filter((c) => c.type === type).sort((a, b) => b.total - a.total);
     if (rows.length === 0) return null;
@@ -156,12 +205,9 @@ export const Report: React.FC = () => {
               </section>
             )}
 
-            <Button fullWidth className="no-print" onClick={() => window.print()}>
+            <Button fullWidth className="no-print" onClick={savePdf} isLoading={saving}>
               Сохранить как PDF
             </Button>
-            <p className="text-xs text-secondary text-center no-print">
-              Откроется окно печати — выберите в нём «Сохранить как PDF».
-            </p>
           </>
         )}
       </div>

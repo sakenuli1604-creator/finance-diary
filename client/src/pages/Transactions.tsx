@@ -469,14 +469,14 @@ export const Transactions: React.FC = () => {
                   type="date"
                   value={datePreset === 'custom' ? dateFrom : resolveDateRange(datePreset, '', '').from || ''}
                   onChange={(e) => f.set({ dateFrom: e.target.value, datePreset: 'custom' })}
-                  className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                  className="w-full min-w-0 px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                 />
                 <span className="text-secondary">—</span>
                 <input
                   type="date"
                   value={datePreset === 'custom' ? dateTo : resolveDateRange(datePreset, '', '').to || ''}
                   onChange={(e) => f.set({ dateTo: e.target.value, datePreset: 'custom' })}
-                  className="w-full px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                  className="w-full min-w-0 px-3 py-2 border border-line rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                 />
               </div>
             </div>
@@ -571,7 +571,7 @@ export const Transactions: React.FC = () => {
         </p>
 
         {/* Filter Tabs + Sort */}
-        <div className="flex gap-2 items-center">
+        <div className="flex flex-wrap gap-2 items-center">
           <Segmented
             fullWidth={false}
             value={filter}

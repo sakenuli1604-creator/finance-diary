@@ -56,7 +56,7 @@ export const Converter: React.FC = () => {
             <select
               value={from}
               onChange={(e) => setFrom(e.target.value)}
-              className="flex-1 px-4 py-2 border border-line rounded-lg bg-surface text-primary outline-none"
+              className="flex-1 min-w-0 px-3 py-2 border border-line rounded-lg bg-surface text-primary outline-none"
             >
               {CURRENCIES.map((c) => (
                 <option key={c.symbol} value={c.symbol}>
@@ -76,7 +76,7 @@ export const Converter: React.FC = () => {
             <select
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              className="flex-1 px-4 py-2 border border-line rounded-lg bg-surface text-primary outline-none"
+              className="flex-1 min-w-0 px-3 py-2 border border-line rounded-lg bg-surface text-primary outline-none"
             >
               {CURRENCIES.map((c) => (
                 <option key={c.symbol} value={c.symbol}>

@@ -371,7 +371,7 @@ export const Analytics: React.FC = () => {
               <TrendingUp className="text-income" size={20} />
               <p className="text-sm text-secondary">Доходы</p>
             </div>
-            <p className="text-2xl font-bold text-income">
+            <p className="text-xl sm:text-2xl font-bold text-income whitespace-nowrap">
               +{formatAmount(summary?.totalIncome || 0)} {primaryCurrency}
             </p>
             <Delta
@@ -386,7 +386,7 @@ export const Analytics: React.FC = () => {
               <TrendingDown className="text-expense" size={20} />
               <p className="text-sm text-secondary">Расходы</p>
             </div>
-            <p className="text-2xl font-bold text-expense">
+            <p className="text-xl sm:text-2xl font-bold text-expense whitespace-nowrap">
               -{formatAmount(summary?.totalExpense || 0)} {primaryCurrency}
             </p>
             <Delta
@@ -399,7 +399,7 @@ export const Analytics: React.FC = () => {
           <Card className="p-4">
             <p className="text-sm text-secondary mb-2">Разница за период</p>
             <p
-              className={`text-2xl font-bold ${
+              className={`text-xl sm:text-2xl font-bold whitespace-nowrap ${
                 (summary?.savings || 0) >= 0 ? 'text-blue-600' : 'text-orange-600'
               }`}
             >
@@ -410,7 +410,7 @@ export const Analytics: React.FC = () => {
 
           <Card className="p-4">
             <p className="text-sm text-secondary mb-2">{offset === 0 ? 'Баланс' : 'Баланс сейчас'}</p>
-            <p className="text-2xl font-bold text-primary">
+            <p className="text-xl sm:text-2xl font-bold text-primary whitespace-nowrap">
               {formatAmount(summary?.balance || 0)} {primaryCurrency}
             </p>
           </Card>
@@ -418,7 +418,7 @@ export const Analytics: React.FC = () => {
 
         {/* Trends Chart */}
         {trends.length > 0 && (
-          <Card className="p-6">
+          <Card className="p-6 overflow-hidden">
             <h2 className="text-lg font-semibold mb-4">Динамика</h2>
             <div className="w-full h-64 -ml-4">
               <ResponsiveContainer width="100%" height="100%">
@@ -470,7 +470,7 @@ export const Analytics: React.FC = () => {
           const colorFor = (c: any, index: number) => c.categoryColor || COLORS[index % COLORS.length];
           return (
             <Card className="p-6">
-              <div className="flex items-center justify-between mb-4 gap-3">
+              <div className="flex flex-wrap items-center justify-between mb-4 gap-3">
                 <h2 className="text-lg font-semibold">
                   {categoryView === 'expense' ? 'Расходы по категориям' : 'Доходы по категориям'}
                 </h2>
