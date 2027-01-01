@@ -155,6 +155,7 @@ class AuthService {
       }),
       // ссылка одноразовая; заодно чистим все остальные токены пользователя
       prisma.passwordResetToken.deleteMany({ where: { userId: record.userId } }),
+      prisma.pushSubscription.deleteMany({ where: { userId: record.userId } }),
     ]);
   }
 

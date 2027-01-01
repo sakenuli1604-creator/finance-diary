@@ -15,6 +15,8 @@ router.delete('/trash/empty', transactionController.emptyTrash);
 
 router.get('/totals', transactionController.getTotals);
 router.get('/ids', transactionController.getIds);
+router.get('/title-cleanup', transactionController.previewTitleCleanup);
+router.post('/title-cleanup', transactionController.applyTitleCleanup);
 router.get('/', transactionController.getAll);
 router.post('/', transactionController.create);
 router.post('/split', transactionController.createSplit);

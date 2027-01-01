@@ -110,9 +110,13 @@ export const AddTransaction: React.FC = () => {
   const handleSplitSubmit = async (data: CreateSplitTransactionData) => {
     setIsCreating(true);
     try {
-      await createSplitTransaction(data);
+      const saved = await createSplitTransaction(data);
       navigate('/transactions');
-      if (type === 'expense') notifyBudgetThresholds();
+      if (!saved) {
+        alertDialog('Нет связи. Операция сохранена на этом устройстве и отправится, когда появится интернет.');
+      } else if (type === 'expense') {
+        notifyBudgetThresholds();
+      }
     } finally {
       setIsCreating(false);
     }

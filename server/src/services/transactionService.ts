@@ -1,3 +1,4 @@
+import { cleanTitle } from '../utils/title';
 import { prisma } from '../lib/prisma';
 import { startOfDayTz, addDaysTz } from '../utils/timezone';
 import { getUserTimezone } from '../utils/userTimezone';
@@ -43,6 +44,7 @@ export interface ImportAnalyzeRow {
 }
 
 export interface CreateSplitTransactionDTO {
+  clientId?: string;
   accountId: string;
   type: 'income' | 'expense';
   parts: SplitPart[];
@@ -211,6 +213,35 @@ class TransactionService {
     return ids.map((id) => byId.get(id)).filter(Boolean);
   }
 
+  // Названия, начинающиеся с суммы: сначала показываем, что изменится, и только по кнопке меняем
+  private async findDirtyTitles(userId: string) {
+    const rows: { id: string; title: string | null }[] = await prisma.transaction.findMany({
+      where: { userId, title: { not: null } },
+      select: { id: true, title: true },
+    });
+    return rows
+      .map((r) => ({ id: r.id, before: r.title as string, after: cleanTitle(r.title) }))
+      .filter((r) => r.after !== r.before);
+  }
+
+  async previewTitleCleanup(userId: string) {
+    const dirty = await this.findDirtyTitles(userId);
+    return { count: dirty.length, samples: dirty.slice(0, 5).map(({ before, after }) => ({ before, after })) };
+  }
+
+  async applyTitleCleanup(userId: string) {
+    const dirty = await this.findDirtyTitles(userId);
+    // порциями, чтобы не держать одну огромную транзакцию
+    for (let i = 0; i < dirty.length; i += 200) {
+      await prisma.$transaction(
+        dirty
+          .slice(i, i + 200)
+          .map((r) => prisma.transaction.updateMany({ where: { id: r.id, userId }, data: { title: r.after } }))
+      );
+    }
+    return { count: dirty.length };
+  }
+
   // id и тип всех операций под фильтрами — для «Выбрать все», даже тех, что ещё не подгружены
   async getIds(userId: string, filters: TransactionFilters = {}) {
     return prisma.transaction.findMany({
@@ -366,6 +397,18 @@ class TransactionService {
       }
     }
 
+    const clientId = typeof data.clientId === 'string' && data.clientId ? data.clientId.slice(0, 64) : undefined;
+    if (clientId) {
+      const first = await prisma.transaction.findFirst({ where: { userId, clientId } });
+      if (first?.splitGroupId) {
+        return prisma.transaction.findMany({
+          where: { userId, splitGroupId: first.splitGroupId },
+          include: { account: true, category: true, tags: { include: { tag: true } } },
+          orderBy: { createdAt: 'asc' },
+        });
+      }
+    }
+
     const account = await this.assertAccountOwnership(userId, data.accountId);
     for (const part of data.parts) {
       await this.assertCategoryOwnership(userId, part.categoryId);
@@ -376,11 +419,14 @@ class TransactionService {
     const transactionDate = data.transactionDate ? new Date(data.transactionDate) : new Date();
 
     const result = await prisma.$transaction(async (tx) => {
-      const created = [];
+      const created: string[] = [];
       for (const part of data.parts) {
+        const isFirst = created.length === 0;
         const transaction = await tx.transaction.create({
           data: {
             userId,
+            // уникален в пределах пользователя, поэтому только у первой части
+            clientId: isFirst ? clientId : undefined,
             accountId: data.accountId,
             categoryId: part.categoryId,
             type: data.type,
@@ -532,7 +578,7 @@ class TransactionService {
     }
 
     // ---------- подсказка категории по истории ----------
-    const normalize = (t?: string | null) => (t || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const normalize = (t?: string | null) => cleanTitle(t).trim().toLowerCase().replace(/\s+/g, ' ');
 
     const history = await prisma.transaction.findMany({
       where: { userId, isDeleted: false, title: { not: null } },

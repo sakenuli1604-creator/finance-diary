@@ -15,6 +15,7 @@ import tagRoutes from './routes/tags';
 import budgetRoutes from './routes/budgets';
 import feedRoutes from './routes/feed';
 import templateRoutes from './routes/templates';
+import pushRoutes from './routes/push';
 import integrationRoutes from './routes/integrations';
 import { errorHandler } from './middlewares/errorHandler';
 
@@ -51,6 +52,7 @@ app.use('/api/tags', tagRoutes);
 app.use('/api/budgets', budgetRoutes);
 app.use('/api/feed', feedRoutes);
 app.use('/api/templates', templateRoutes);
+app.use('/api/push', pushRoutes);
 // Read-only интеграции с отдельным токеном (Genos). Выключено, пока не заданы GENOS_API_TOKEN и GENOS_USER_EMAIL
 app.use('/api/integrations', integrationRoutes);
 

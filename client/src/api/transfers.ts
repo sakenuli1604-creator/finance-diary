@@ -6,6 +6,7 @@ export interface CreateTransferData {
   toAccountId: string;
   amount: number;
   description?: string;
+  clientId?: string;
 }
 
 export const transfersAPI = {

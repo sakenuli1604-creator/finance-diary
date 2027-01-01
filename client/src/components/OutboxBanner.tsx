@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useOutboxStore, currentUserId } from '../store/outboxStore';
+import { useOutboxStore, currentUserId, outboxAmount } from '../store/outboxStore';
 import { useAuthStore } from '../store/authStore';
 import { confirmDialog } from '../store/dialogStore';
 import { formatMoney } from '../utils/format';
@@ -43,7 +43,7 @@ export const OutboxBanner: React.FC = () => {
         {failed.map((i) => (
           <div key={i.data.clientId} className="flex items-center justify-between gap-3">
             <span className="text-expense min-w-0 truncate">
-              Не принята: {formatMoney(i.data.amount)} — {i.error}
+              Не принята: {formatMoney(outboxAmount(i))} — {i.error}
             </span>
             <button
               className="text-secondary shrink-0"

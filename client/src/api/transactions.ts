@@ -56,6 +56,7 @@ export interface SplitPart {
 }
 
 export interface CreateSplitTransactionData {
+  clientId?: string;
   accountId: string;
   type: 'income' | 'expense';
   parts: SplitPart[];

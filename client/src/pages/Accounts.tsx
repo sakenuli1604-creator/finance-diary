@@ -14,6 +14,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Amount } from '../components/ui/Amount';
 import { convertAmount } from '../utils/currency';
+import { alertDialog } from '../store/dialogStore';
 
 export const Accounts: React.FC = () => {
   const navigate = useNavigate();
@@ -60,8 +61,12 @@ export const Accounts: React.FC = () => {
   };
 
   const handleTransfer = async (data: Parameters<typeof createTransfer>[0]) => {
-    await createTransfer(data);
+    const saved = await createTransfer(data);
     setIsTransferModalOpen(false);
+    if (!saved) {
+      alertDialog('Нет связи. Перевод сохранён на этом устройстве и отправится, когда появится интернет.');
+      return;
+    }
     fetchAccounts(); // подтягиваем свежие балансы обоих счетов
   };
 
@@ -125,7 +130,8 @@ export const Accounts: React.FC = () => {
         </Card>
 
         {/* Accounts List */}
-        {isLoading ? (
+        {/* «Загрузка» только пока показывать нечего: при сохранении список остаётся на месте и не мигает */}
+        {isLoading && accounts.length === 0 ? (
           <div className="text-center py-8 text-secondary">Загрузка...</div>
         ) : accounts.length === 0 ? (
           <div className="text-center py-12">

@@ -21,7 +21,7 @@ interface TransactionsState {
   fetchTransaction: (id: string) => Promise<void>;
   // null — сети нет, операция легла в очередь на отправку
   createTransaction: (data: CreateTransactionData) => Promise<Transaction | null>;
-  createSplitTransaction: (data: CreateSplitTransactionData) => Promise<Transaction[]>;
+  createSplitTransaction: (data: CreateSplitTransactionData) => Promise<Transaction[] | null>;
   updateTransaction: (id: string, data: UpdateTransactionData) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
   addRating: (id: string, rating: number) => Promise<void>;
@@ -115,15 +115,21 @@ export const useTransactionsStore = create<TransactionsState>((set) => ({
   },
 
   createSplitTransaction: async (data: CreateSplitTransactionData) => {
+    const payload = { ...data, clientId: data.clientId || newClientId() };
     try {
       set({ isLoading: true, error: null });
-      const transactions = await transactionsAPI.createSplit(data);
+      const transactions = await transactionsAPI.createSplit(payload);
       set((state) => ({
         transactions: [...transactions, ...state.transactions],
         isLoading: false,
       }));
       return transactions;
     } catch (error: any) {
+      if (isNetworkError(error) && currentUserId()) {
+        useOutboxStore.getState().add(payload, 'split');
+        set({ isLoading: false });
+        return null;
+      }
       set({
         error: error.response?.data?.message || 'Failed to create split transaction',
         isLoading: false,

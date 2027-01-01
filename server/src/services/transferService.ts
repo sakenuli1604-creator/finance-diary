@@ -8,6 +8,7 @@ export interface CreateTransferDTO {
   toAccountId: string;
   amount: number;
   description?: string;
+  clientId?: string;
 }
 
 class TransferService {
@@ -45,6 +46,16 @@ class TransferService {
   }
 
   async create(userId: string, data: CreateTransferDTO) {
+    // повторная отправка из офлайн-очереди: перевод уже выполнен — деньги второй раз не двигаем
+    const clientId = typeof data.clientId === 'string' && data.clientId ? data.clientId.slice(0, 64) : undefined;
+    if (clientId) {
+      const existing = await prisma.transfer.findFirst({
+        where: { userId, clientId },
+        include: { fromAccount: true, toAccount: true },
+      });
+      if (existing) return existing;
+    }
+
     const [fromAccount, toAccount] = await Promise.all([
       prisma.account.findFirst({
         where: { id: data.fromAccountId, userId },
@@ -92,6 +103,7 @@ class TransferService {
       const transfer = await tx.transfer.create({
         data: {
           userId,
+          clientId,
           fromAccountId: data.fromAccountId,
           toAccountId: data.toAccountId,
           amount: data.amount,

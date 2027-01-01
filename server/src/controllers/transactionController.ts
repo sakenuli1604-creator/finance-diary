@@ -1,4 +1,5 @@
 import { Response, NextFunction } from 'express';
+import pushService from '../services/pushService';
 import transactionService from '../services/transactionService';
 import { AuthRequest } from '../middlewares/auth';
 
@@ -37,6 +38,22 @@ class TransactionController {
   async getIds(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       res.json(await transactionService.getIds(req.userId!, parseFilters(req)));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async previewTitleCleanup(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      res.json(await transactionService.previewTitleCleanup(req.userId!));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async applyTitleCleanup(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      res.json(await transactionService.applyTitleCleanup(req.userId!));
     } catch (error) {
       next(error);
     }
@@ -90,6 +107,7 @@ class TransactionController {
     try {
       const userId = req.userId!;
       const transaction = await transactionService.create(userId, req.body);
+      void pushService.notifyBudgets(userId); // не ждём: ответ не должен зависеть от push
 
       res.status(201).json(transaction);
     } catch (error) {
@@ -101,6 +119,7 @@ class TransactionController {
     try {
       const userId = req.userId!;
       const transactions = await transactionService.createSplit(userId, req.body);
+      void pushService.notifyBudgets(userId);
 
       res.status(201).json(transactions);
     } catch (error) {
@@ -118,6 +137,7 @@ class TransactionController {
       }
 
       const result = await transactionService.bulkImport(userId, accountId, rows);
+      void pushService.notifyBudgets(userId);
       res.status(201).json(result);
     } catch (error) {
       next(error);

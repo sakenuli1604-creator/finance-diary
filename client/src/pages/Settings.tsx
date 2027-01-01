@@ -8,6 +8,8 @@ import { Input } from '../components/ui/Input';
 import { CURRENCIES } from '../utils/currency';
 import { exportAPI, downloadBlob } from '../api/export';
 import { alertDialog } from '../store/dialogStore';
+import { NotificationsCard } from '../components/settings/NotificationsCard';
+import { TitleCleanupCard } from '../components/settings/TitleCleanupCard';
 
 export const Settings: React.FC = () => {
   const navigate = useNavigate();
@@ -153,6 +155,8 @@ export const Settings: React.FC = () => {
           </div>
         </form>
 
+        <NotificationsCard />
+
         {/* Экспорт данных */}
         <div className="bg-surface rounded-xl shadow-sm border border-line p-6 space-y-3">
           <label className="block text-sm font-medium text-secondary mb-1">
@@ -184,6 +188,9 @@ export const Settings: React.FC = () => {
             ))}
           </div>
         </div>
+
+        {/* под экспортом: перед чисткой удобно сохранить копию */}
+        <TitleCleanupCard />
 
         <button
           onClick={handleLogout}

@@ -27,6 +27,8 @@ model User {
   budgets      Budget[]
   passwordResets PasswordResetToken[]
   templates      TransactionTemplate[]
+  pushSubscriptions PushSubscription[]
+  budgetNotifications BudgetNotification[]
 }
 
 model Account {
@@ -119,6 +121,7 @@ model Transfer {
   receivedAmount    Decimal  @db.Decimal(15, 2) // сумма, зачисленная на toAccount (после конвертации)
   toCurrency        String   // валюта toAccount на момент перевода (снапшот)
   description   String?
+  clientId      String? // защита от дубля при отправке из офлайн-очереди
   createdAt     DateTime @default(now())
 
   user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -126,6 +129,7 @@ model Transfer {
   toAccount   Account @relation("TransferTo", fields: [toAccountId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@unique([userId, clientId])
 }
 
 model Goal {
@@ -240,4 +244,30 @@ model TransactionTemplate {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// Устройство, подписанное на push-уведомления
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Какие предупреждения о бюджете уже отправлены (бюджет + порог + период) — чтобы не слать повторно
+model BudgetNotification {
+  id        String   @id @default(uuid())
+  userId    String
+  key       String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
 }

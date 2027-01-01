@@ -32,7 +32,7 @@ class TransferController {
   async create(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const userId = req.userId!;
-      const { fromAccountId, toAccountId, amount, description } = req.body;
+      const { fromAccountId, toAccountId, amount, description, clientId } = req.body;
 
       if (!fromAccountId || !toAccountId || !amount) {
         return res.status(400).json({
@@ -41,6 +41,7 @@ class TransferController {
       }
 
       const transfer = await transferService.create(userId, {
+        clientId,
         fromAccountId,
         toAccountId,
         amount: parseFloat(amount),

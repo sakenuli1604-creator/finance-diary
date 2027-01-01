@@ -1,0 +1,7 @@
+{
+  "name": "finance-diary-dev-tests",
+  "private": true,
+  "description": "Лёгкие проверки логики без базы и без браузера: модули собираются esbuild'ом, Prisma подменяется заглушкой",
+  "scripts": { "test": "node run-all.js" },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}

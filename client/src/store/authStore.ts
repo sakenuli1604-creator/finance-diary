@@ -3,6 +3,7 @@ import { User } from '../types';
 import { authAPI, LoginData, RegisterData } from '../api/auth';
 import { settingsAPI, UpdateProfileData } from '../api/settings';
 import { saveCache, loadCache, clearCache } from '../utils/offlineCache';
+import { disablePush } from '../utils/push';
 
 interface AuthState {
   user: User | null;
@@ -61,6 +62,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: () => {
+    void disablePush(); // следующему пользователю этого устройства чужие уведомления не нужны
     localStorage.removeItem('token');
     clearCache();
     set({ user: null, token: null });

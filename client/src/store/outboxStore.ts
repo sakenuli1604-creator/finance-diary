@@ -1,12 +1,18 @@
 import { create } from 'zustand';
-import { transactionsAPI, CreateTransactionData } from '../api/transactions';
+import { transactionsAPI, CreateTransactionData, CreateSplitTransactionData } from '../api/transactions';
+import { transfersAPI, CreateTransferData } from '../api/transfers';
 import { isNetworkError, loadCache } from '../utils/offlineCache';
 
 // Очередь операций, добавленных без сети. Хранится в localStorage и отправляется, когда связь появится.
 // У каждой свой clientId: если сервер уже получил операцию, а ответ потерялся, дубля не будет.
+export type OutboxKind = 'transaction' | 'split' | 'transfer';
+export type OutboxData = (CreateTransactionData | CreateSplitTransactionData | CreateTransferData) & { clientId?: string };
+
 export interface OutboxItem {
   userId: string;
-  data: CreateTransactionData;
+  // у записей, сделанных до появления разбивки и переводов, поля нет — это обычная операция
+  kind?: OutboxKind;
+  data: OutboxData;
   // сервер отказался принять (например, счёт удалён) — повторять бесполезно, ждём решения пользователя
   error?: string;
 }
@@ -31,10 +37,21 @@ export const newClientId = (): string =>
 
 export const currentUserId = (): string => loadCache<{ id: string }>('user')?.id || '';
 
+const send = (item: OutboxItem): Promise<unknown> => {
+  if (item.kind === 'split') return transactionsAPI.createSplit(item.data as CreateSplitTransactionData);
+  if (item.kind === 'transfer') return transfersAPI.create(item.data as CreateTransferData);
+  return transactionsAPI.create(item.data as CreateTransactionData);
+};
+
+export const outboxAmount = (item: OutboxItem): number =>
+  item.kind === 'split'
+    ? (item.data as CreateSplitTransactionData).parts.reduce((sum, p) => sum + p.amount, 0)
+    : (item.data as CreateTransactionData).amount;
+
 interface OutboxState {
   items: OutboxItem[];
   isSending: boolean;
-  add: (data: CreateTransactionData) => void;
+  add: (data: OutboxData, kind?: OutboxKind) => void;
   remove: (clientId: string) => void;
   flush: () => Promise<number>;
 }
@@ -43,8 +60,8 @@ export const useOutboxStore = create<OutboxState>((set, get) => ({
   items: read(),
   isSending: false,
 
-  add: (data) => {
-    const items = [...read(), { userId: currentUserId(), data }];
+  add: (data, kind = 'transaction') => {
+    const items = [...read(), { userId: currentUserId(), kind, data }];
     write(items); // если записать не вышло — пусть ошибка дойдёт до формы, а не потеряется молча
     set({ items });
   },
@@ -64,7 +81,7 @@ export const useOutboxStore = create<OutboxState>((set, get) => ({
     try {
       for (const item of read().filter((i) => i.userId === userId && !i.error)) {
         try {
-          await transactionsAPI.create(item.data);
+          await send(item);
           get().remove(item.data.clientId!);
           sent += 1;
         } catch (error: any) {
