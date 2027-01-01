@@ -74,7 +74,8 @@ export const Feed: React.FC = () => {
       </div>
 
       <div className="max-w-2xl mx-auto px-4 py-6 space-y-3">
-        {isLoading ? (
+        {/* «Загрузка» только пока показывать нечего: при сохранении список остаётся на месте и не мигает */}
+        {isLoading && events.length === 0 ? (
           <div className="text-center py-8 text-secondary">Загрузка...</div>
         ) : events.length === 0 ? (
           <Card className="p-8 text-center">

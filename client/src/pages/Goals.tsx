@@ -119,7 +119,8 @@ export const Goals: React.FC = () => {
         {/* Add Goal Button */}
 
         {/* Active Goals */}
-        {isLoading ? (
+        {/* «Загрузка» только пока показывать нечего: при сохранении список остаётся на месте и не мигает */}
+        {isLoading && goals.length === 0 ? (
           <div className="text-center py-8 text-secondary">Загрузка...</div>
         ) : activeGoals.length === 0 && completedGoals.length === 0 ? (
           <Card className="p-8 text-center">

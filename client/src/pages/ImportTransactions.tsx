@@ -6,6 +6,7 @@ import * as XLSX from 'xlsx';
 import { extractPdfLines, parsePdfStatementLines } from '../utils/pdfStatement';
 import { useAccountsStore } from '../store/accountsStore';
 import { useCategoriesStore } from '../store/categoriesStore';
+import { isInternalTransfer, INTERNAL_CATEGORY } from '../utils/internalTransfer';
 import { transactionsAPI, ImportRow } from '../api/transactions';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -74,6 +75,8 @@ export const ImportTransactions: React.FC = () => {
   // результаты проверки перед импортом: возможные дубли и категории, подобранные по истории
   const [dupIdx, setDupIdx] = useState<Set<number>>(new Set());
   const [autoIdx, setAutoIdx] = useState<Set<number>>(new Set());
+  // строки-переводы между своими счетами
+  const [internalIdx, setInternalIdx] = useState<Set<number>>(new Set());
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [applyPrompt, setApplyPrompt] = useState<{
     title: string;
@@ -226,6 +229,23 @@ export const ImportTransactions: React.FC = () => {
 
   const normalizeTitle = (t?: string) => (t || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
+  // Категории «Между своими счетами» (расход и доход) создаём один раз, когда такие строки впервые встретились
+  const ensureInternalCategories = async (types: Set<'income' | 'expense'>) => {
+    const ids: Partial<Record<'income' | 'expense', string>> = {};
+    for (const type of Array.from(types)) {
+      const existing = useCategoriesStore
+        .getState()
+        .categories.find((c) => c.type === type && c.name === INTERNAL_CATEGORY.name);
+      const category =
+        existing ||
+        (await useCategoriesStore
+          .getState()
+          .createCategory({ ...INTERNAL_CATEGORY, type, excludeFromStats: true }));
+      ids[type] = category.id;
+    }
+    return ids;
+  };
+
   const goToPreview = () => {
     const { rows, skipped } = buildPreview();
     setPreviewRows(rows);
@@ -240,7 +260,26 @@ export const ImportTransactions: React.FC = () => {
     // Если проверка не удалась — импорт работает как раньше.
     const token = ++analyzeToken.current;
     setIsAnalyzing(true);
-    transactionsAPI
+
+    const internal = new Set<number>();
+    rows.forEach((r, i) => isInternalTransfer(r.title) && internal.add(i));
+    setInternalIdx(internal);
+
+    const internalDone = internal.size
+      ? ensureInternalCategories(new Set(Array.from(internal).map((i) => rows[i].type)))
+          .then((ids) => {
+            if (token !== analyzeToken.current) return;
+            setPreviewRows((current) =>
+              current.map((row, i) => {
+                const id = internal.has(i) ? ids[row.type] : undefined;
+                return id && row.categoryId === rows[i]?.categoryId ? { ...row, categoryId: id } : row;
+              })
+            );
+          })
+          .catch((err) => console.error('Failed to prepare category for internal transfers:', err))
+      : Promise.resolve();
+
+    const analyzeDone = transactionsAPI
       .analyzeImport(accountId, rows)
       .then(({ duplicates, suggestions }) => {
         if (token !== analyzeToken.current) return;
@@ -251,7 +290,8 @@ export const ImportTransactions: React.FC = () => {
 
         setPreviewRows((current) =>
           current.map((row, i) => {
-            const suggested = suggestions[i];
+            // у переводов между своими счетами категория своя, история её не перебивает
+            const suggested = internal.has(i) ? null : suggestions[i];
             const category = suggested ? categories.find((c) => c.id === suggested) : null;
             // подставляем только если категория подходит по типу и пользователь её ещё не менял
             if (category && category.type === row.type && row.categoryId === rows[i]?.categoryId) {
@@ -266,10 +306,11 @@ export const ImportTransactions: React.FC = () => {
         // возможные дубли снимаем с импорта, но их можно вернуть галочкой
         setExcluded((prev) => new Set([...Array.from(prev), ...Array.from(dups)]));
       })
-      .catch((err) => console.error('Import analysis failed:', err))
-      .finally(() => {
-        if (token === analyzeToken.current) setIsAnalyzing(false);
-      });
+      .catch((err) => console.error('Import analysis failed:', err));
+
+    Promise.all([internalDone, analyzeDone]).finally(() => {
+      if (token === analyzeToken.current) setIsAnalyzing(false);
+    });
   };
 
   const updateRowCategory = (index: number, categoryId: string) => {
@@ -740,6 +781,11 @@ export const ImportTransactions: React.FC = () => {
                           {dupIdx.has(i) && (
                             <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 text-[10px] font-medium">
                               похоже на дубль
+                            </span>
+                          )}
+                          {internalIdx.has(i) && (
+                            <span className="ml-2 px-1.5 py-0.5 rounded bg-muted text-secondary text-[10px] font-medium">
+                              свой счёт
                             </span>
                           )}
                           {autoIdx.has(i) && (
